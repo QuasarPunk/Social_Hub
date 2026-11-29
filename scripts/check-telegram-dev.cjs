@@ -22,7 +22,9 @@ async function main() {
   const intake = process.env.TELEGRAM_WORKFLOW_URL;
   const draft = new URL('/webhook/social-hub/editorial-draft', intake);
   for (const [name, url] of [['sh01', intake], ['sh03', draft]]) {
-    if ((await probe(url, { method: 'POST' })).status !== 403) throw Error(name + '_not_published');
+    if (!await waitFor(async () => (await probe(url, { method: 'POST' })).status === 403)) {
+      throw Error(name + '_not_published');
+    }
   }
   const chats = new Set(secret('telegram_allowed_chats').split(/\r?\n/).map(Number));
   let fictitiousChat = 1;
