@@ -1,11 +1,18 @@
 # Traspaso de Social Hub 0.1
 
+## Consolidación de la Etapa 5
+
+- El operador aprobó la calidad de Gemini en el bot de desarrollo. La auditoría encontró un único lote coincidente con la captura clasificada de pulsadores y rebote. Persistió dos entradas `DRAFT`, sin hashtags ni emojis, con proveedor Gemini, modelo `gemini-3.5-flash-lite`, procedencia `model`, un intento, 2161 ms, 774 tokens de entrada y 376 de salida. El lote carece de metadatos de publicación.
+- Pasaron 71 regresiones de Node.js y el smoke test de n8n 2.48.6 con Telegram, nota de voz y transcriptor simulados. `tests/gemini-editorial-smoke.cjs --voice-only`, ejecutado por stdin en el relay de desarrollo, confirmó que el modelo real incorporó en ambos borradores los estados HIGH y LOW presentes solo en la transcripción ficticia. El lote tardó 1260 ms y consumió 1029 tokens. Solo se envió texto.
+- Se verificaron el respaldo previo de SQLite, sesiones y materiales y el manifiesto de 44 archivos históricos. La imagen anterior del relay se preservó con una etiqueta local. El [procedimiento de producción](editorial-drafts.md#producción-y-reversión) conserva el consentimiento por captura, DPAPI y la opción de volver al circuito de captura.
+- El cierre requiere la validación del operador en `@YourSocialHub_bot` con material ficticio. La Etapa 6 queda pendiente.
+
 ## Etapa 5 — Gemini integrado en desarrollo
 
 - El operador confirmó en Telegram la recuperación de recepción y clasificación y autorizó integrar Gemini desde `ec1aab9`. SH-03 usa ahora `gemini-3.5-flash-lite`, prompt 4.0 y perfil QuasarPunk 4 para capturas nuevas. El contrato `DRAFT` conserva los tres modos y registra procedencia, modelo, latencia y tokens disponibles. Ollama queda como alternativa explícita.
 - Se importó y publicó SH-03 en n8n 2.48.6 conservando SH-01/02 publicados. El chequeo diario verificó SH-01 → SH-02 con un fixture rechazado por autorización y SH-03 alcanzó al relay con Header Auth ante un ID ficticio inexistente. El polling real de desarrollo quedó activo y Ollama detenido. La clave DPAPI se entregó como secreto de Compose sin incorporarla al entorno del servicio.
 - Pasaron 71 pruebas de Node.js y el smoke test aislado de n8n 2.48.6. El smoke real de Gemini ejecutó tres fixtures en `/dev/shm`, con texto y transcripciones ficticias. Devolvió seis borradores para Instagram y Facebook, persistencia idempotente y cero advertencias. Resultados por modo en ms y tokens informados: documental 2407 y 1036, generativo 4981 y 1086 con un reintento, mixto 2290 y 1104.
-- Próximo paso: el operador crea una captura ficticia con la línea `Gemini: texto ficticio`, confirma la clasificación y revisa el resultado de `/borrador instagram`. La Etapa 5 sigue abierta hasta esa validación. [Procedimiento y ejemplo](editorial-drafts.md#validación-en-desarrollo)
+- El operador completó la validación de calidad en desarrollo. [Procedimiento y ejemplo](editorial-drafts.md#validación-en-desarrollo)
 
 ## Incidencia de recepción real en desarrollo
 

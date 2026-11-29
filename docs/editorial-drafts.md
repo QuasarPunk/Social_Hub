@@ -287,6 +287,22 @@ Instrucciones: sin hashtags; sin emojis
 
 La prueba de los tres modos se ejecuta con `tests/gemini-editorial-smoke.cjs` por stdin en el relay de desarrollo y usa almacenamiento efímero en `/dev/shm`. Los workflows de n8n 2.48.6 conservan sus versiones de nodos. SH-03 usa Webhook 2.1 y HTTP Request 4.5 con la credencial interna existente.
 
+### Producción y reversión
+
+La prueba humana en desarrollo quedó aprobada. El lote correspondiente persistió dos borradores con `gemini-3.5-flash-lite`, `provenance=model`, un intento, 2161 ms, 774 tokens de entrada y 376 de salida. Coincidió con la captura clasificada y respetó las restricciones de hashtags y emojis. Solo el operador puede cerrar la Etapa 5 tras validar el bot principal.
+
+Antes de la primera publicación, preservá la imagen activa del relay con una etiqueta de reversión. Prepará un respaldo privado de SQLite mediante `VACUUM INTO`, verificá la copia con `PRAGMA integrity_check` y guardá archivos SHA-256 del respaldo y de los originales. Pausá solo el relay mientras copiás el volumen de sesiones y los directorios `storage/records` y `storage/incoming`. Conservá la configuración local y los secretos existentes. Incluí el volumen editorial en futuros respaldos.
+
+El overlay `compose.editorial-main.yml` habilita SH-03 y separa los borradores en un volumen. `compose.gemini.yml` configura Gemini y concede el secreto solo al relay. Construí la imagen del relay del proyecto Compose `social_hub` desde la revisión aprobada. `node scripts/prepare-editorial-main.cjs` importa únicamente el borrador SH-03 y reutiliza la referencia Header Auth de SH-01 dentro de n8n. Publicá SH-03 con la CLI de esa instancia y reiniciá n8n para registrar la ruta. Conservá SH-01 y SH-02 publicados.
+
+Ejecutá `& scripts/start-telegram-main.ps1` desde el mismo usuario de Windows que guardó la clave DPAPI. El script recrea solo el relay con el proveedor Gemini y la imagen local. `-Provider ollama` habilita el servicio local bajo demanda si la imagen y el modelo ya están disponibles en producción. El polling conserva el bot `@YourSocialHub_bot` como identidad esperada. Verificá un solo receptor, los webhooks internos autenticados, la disponibilidad del proveedor, los hashes históricos y una prueba ficticia elegida por el operador.
+
+Para revertir al circuito de captura, ejecutá `& scripts/start-telegram-main.ps1 -Provider capture` y despublicá solo SH-03. Reiniciá n8n si usaste la CLI. Si necesitás revertir también el código del relay, volvé a etiquetar la imagen de respaldo como `social_hub-telegram-relay:latest` antes de recrearlo. Conservá el volumen editorial y los registros nuevos. Reservá la restauración completa de SQLite y materiales para recuperación de datos y respaldá el estado posterior antes de restaurar.
+
+Durante esta validación, en producción se aplica la misma línea `Gemini: texto ficticio` y se envían únicamente texto y transcripciones ficticias. Las cuotas del proyecto se comparten entre las claves del mismo proyecto. Google puede usar entradas y salidas del nivel gratuito para mejorar sus productos. Ante errores de cuota, recuperá el acceso o elegí Ollama de forma explícita. [Cuotas](https://aistudio.google.com/rate-limit) · [Condiciones](https://ai.google.dev/gemini-api/terms)
+
+Queda como mejora un consentimiento persistente, explícito y revocable para el procesamiento externo. Deberá indicar su alcance por usuario y perfil, informar qué datos salen y respetar la revocación antes de enviar otra solicitud. La validación actual conserva la autorización por captura.
+
 ### Límites
 
 - La salida del modelo es no determinista: en corridas intermedias hicieron falta dos intentos o saneamiento adicional. El motor reintenta una vez y registra el resultado saneado; no garantiza una redacción idéntica.

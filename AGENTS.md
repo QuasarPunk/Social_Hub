@@ -2,6 +2,7 @@
 
 - Seguí la [hoja de ruta oficial](docs/ROADMAP.md). Aplicá Free First con opciones locales y remotas gratuitas, Product First con resultados observables, Agent Agnostic, Automation First, Main estable y documentación viva. Pedí validación humana real antes de cerrar una etapa.
 - La Etapa 5 sigue en desarrollo. Gemini API Free con `gemini-3.5-flash-lite` es el proveedor principal de desarrollo y Ollama queda como alternativa local explícita. Para Gemini usá solo capturas ficticias con la línea `Gemini: texto ficticio` y el [arranque protegido por DPAPI](docs/editorial-drafts.md#gemini-en-sh-03). Mantené el motor independiente del proveedor, con cuotas, errores, tiempos de espera, procedencia y condiciones de privacidad documentadas. Cualquier cambio hacia un proveedor pago, activación de facturación o uso pago requiere autorización explícita.
+- Gemini fue validado por el operador en desarrollo. Cerrá la Etapa 5 únicamente después de su prueba real en producción. Conservá autorización por captura mientras se diseña un consentimiento persistente y revocable. [Despliegue y reversión](docs/editorial-drafts.md#producción-y-reversión)
 - La aplicación de escritorio 0.2 y el producto comercial 1.0 son objetivos futuros. Esperá aprobación humana de la calidad editorial y autorización nueva antes de iniciar la Etapa 6.
 
 - Trabajá en una rama de Git. Conservá las exportaciones originales y prepará copias saneadas para las pruebas y la revisión.

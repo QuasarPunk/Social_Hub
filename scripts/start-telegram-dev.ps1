@@ -17,7 +17,7 @@ try {
     $env:EDITORIAL_PROVIDER = $Provider
     $services = @('n8n','transcriber','telegram-relay')
     if ($Provider -eq 'gemini') {
-      $composeDev += @('-f','compose.gemini-dev.yml')
+      $composeDev += @('-f','compose.gemini.yml')
       $keyFile = Join-Path $env:LOCALAPPDATA 'SocialHub/gemini-api-key.dpapi'
       $geminiSecret = Get-Content -LiteralPath $keyFile | ConvertTo-SecureString
       $env:SOCIAL_HUB_GEMINI_SECRET = [System.Net.NetworkCredential]::new('', $geminiSecret).Password

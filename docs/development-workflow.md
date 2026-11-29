@@ -23,6 +23,8 @@ docker compose @main ps
 (Invoke-WebRequest -Uri 'http://127.0.0.1:5678/healthz' -UseBasicParsing).StatusCode
 ```
 
+Este comando manual corresponde al circuito base de captura. Con Gemini publicado, usá el [arranque y la reversión de producción](editorial-drafts.md#producción-y-reversión) para recrear el relay. Los contenedores existentes conservan su política de reinicio tras reiniciar Docker.
+
 **Entorno de desarrollo** (n8n en `127.0.0.1:5680`, bot de pruebas `Test_Social_Hub_bot`):
 
 Para la Etapa 5, ejecutá desde PowerShell `& scripts/start-telegram-dev.ps1 -Polling` durante la validación autorizada. Por defecto arranca Gemini con la clave DPAPI y detiene Ollama de desarrollo. Elegí `-Provider ollama` para usar el modelo local. Omití `-Polling` para arrancar con recepción real desactivada. Usá `-CheckOnly` para verificar servicios ya iniciados sin recrearlos ni descifrar la clave del host. [Configuración de Gemini](editorial-drafts.md#gemini-en-sh-03)

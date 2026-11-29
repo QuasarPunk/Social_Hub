@@ -28,7 +28,9 @@ async function main() {
         { type: 'voice', transcription: { text: 'La simulación ficticia de una pulsación registró tres cambios de nivel en 8 ms.' } },
       ],
     };
-    for (const [mode, materials] of Object.entries(fixtures)) {
+    const modes = process.argv.includes('--voice-only') ? ['documental'] : Object.keys(fixtures);
+    for (const mode of modes) {
+      const materials = fixtures[mode];
       const id = 'fixture-' + mode;
       const record = {
         content_id: id, status: 'CLASSIFIED', classification_contract_version: '1.0',
@@ -49,6 +51,10 @@ async function main() {
       assert.deepEqual(result.drafts.map(item => item.platform), ['instagram', 'facebook']);
       assert.notEqual(result.drafts[0].text, result.drafts[1].text);
       assert.ok(result.drafts.every(item => item.hashtags.length === 0 && !item.text.includes('#')));
+      if (mode === 'documental') {
+        assert.ok(result.drafts.every(item => /\bHIGH\b/.test(item.text) && /\bLOW\b/.test(item.text)),
+          'El borrador debe conservar los estados aportados solo por la transcripción');
+      }
       assert.deepEqual(await engine.request(id), result);
       assert.equal(fs.readFileSync(path, 'utf8'), original);
       console.log(JSON.stringify({ generation: result.generation, warnings: result.warnings, drafts: result.drafts }, null, 2));

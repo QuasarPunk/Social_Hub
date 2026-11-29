@@ -197,7 +197,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Gemini API Free con `gemini-3.5-flash-lite` es el proveedor principal de SH-03 en desarrollo. Ollama queda como alternativa local explícita. La validación humana de la Etapa 5 sigue pendiente. [Arranque, clave DPAPI y prueba en Telegram](docs/editorial-drafts.md#gemini-en-sh-03)
+Gemini API Free con `gemini-3.5-flash-lite` es el proveedor principal de SH-03 y ya fue validado en el bot de desarrollo. Ollama queda como alternativa local explícita. La Etapa 5 se cierra con la validación humana en el bot principal. [Arranque, clave DPAPI y prueba en Telegram](docs/editorial-drafts.md#gemini-en-sh-03)
 
 ### Etapa 5.1 — Calidad editorial
 
