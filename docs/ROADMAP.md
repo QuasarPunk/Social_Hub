@@ -26,7 +26,7 @@ SH-03 tiene una implementación previa validada en desarrollo. La Etapa 5 sigue 
 
 ### Estrategia de IA
 
-- Gemini API Free es el candidato principal para generación editorial. El primer modelo a evaluar es `gemini-3.5-flash-lite`, sujeto a disponibilidad y cuota gratuita en la cuenta.
+- Gemini API Free con `gemini-3.5-flash-lite` fue aprobado como proveedor editorial principal de Social Hub 0.1 tras la prueba independiente. La integración empieza cuando el operador confirme la recuperación real de Telegram en desarrollo.
 - Ollama queda como alternativa local. El contrato editorial y la lógica de negocio deben permanecer independientes del proveedor.
 - Gestioná cuotas, errores y tiempos de espera, y registrá la procedencia de cada borrador. Cualquier cambio hacia un proveedor pago debe ser explícito. Activar facturación o consumir servicios pagos requiere autorización explícita.
 - Documentá las condiciones de privacidad y el tratamiento del contenido de cada proveedor antes de enviarle materiales. Durante la evaluación de Gemini se usan fixtures.

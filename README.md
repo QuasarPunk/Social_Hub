@@ -102,6 +102,8 @@ Las exportaciones históricas versionadas son copias saneadas. Conservá los ori
 
 Tras reiniciar Docker Desktop, seguí el [arranque diario de ambos entornos](docs/development-workflow.md#arranque-diario-de-los-entornos). Para preparar el circuito integrado o reproducir su prueba aislada, seguí la [verificación de la Etapa 4](docs/editorial-classification.md#verificación-aislada). La [guía del relay](docs/telegram-relay.md) también conserva el procedimiento de la primera prueba de teclados.
 
+En desarrollo, verificá que SH-02 y SH-01 estén publicados antes de habilitar el polling. Si el relay reintenta y n8n registra un webhook interno desconocido, revisá la publicación en el procedimiento de arranque.
+
 **Requisitos:** Docker Desktop con Docker Compose funcionando. El entorno inicial se desarrolló sobre Windows 11 x64 con WSL 2.
 
 Iniciar Docker Desktop y esperar a que el motor esté operativo antes de ejecutar Compose.

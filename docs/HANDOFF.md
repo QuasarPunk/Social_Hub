@@ -1,5 +1,11 @@
 # Traspaso de Social Hub 0.1
 
+## Incidencia de recepción real en desarrollo
+
+- El polling del bot de pruebas estaba activo. El relay reintentaba actualizaciones del chat autorizado y n8n 2.48.6 devolvía 404 porque la ruta interna de SH-01 no estaba registrada. La instancia tenía dos borradores sin publicar: SH-01 y SH-02. La entrega fallaba antes de la captura y el envío de respuestas.
+- Se publicaron los dos borradores existentes con `n8n publish:workflow --id`, primero SH-02 y después SH-01, y se reinició solo n8n de desarrollo. Se conservaron los montajes y la configuración de los workflows. La ruta devolvió 403 sin credencial y `IGNORED` con Header Auth y un chat ficticio ajeno a la lista. [Procedimiento](development-workflow.md#arranque-diario-de-los-entornos)
+- Tras publicar, cesaron los 404 y los reintentos. El almacenamiento mostró un registro real reciente en `CLASSIFIED` con confirmación de envío de Telegram. Se solicitó una sola prueba real al operador, con un mensaje ficticio prefijado por `QuasarPunk:`. La recuperación queda abierta hasta que confirme la respuesta en su chat. Esa confirmación habilita el inicio de la integración de Gemini en SH-03.
+
 ## Rumbo oficial y reactivación del bot de desarrollo
 
 - La [hoja de ruta oficial](ROADMAP.md) registra Free First con opciones locales y remotas, Product First, Agent Agnostic, Automation First, main estable, documentación viva y validación humana. Las etapas 1 a 4 están completadas. La Etapa 5 sigue en desarrollo y la 6 requiere autorización nueva.

@@ -40,6 +40,8 @@ Start-Sleep -Seconds 15
 
 Usá `TELEGRAM_POLLING=1` solo durante una prueba real autorizada y recreá el relay con `0` al terminar. Los modelos y los registros viven en volúmenes con nombre; el comando anterior no descarga modelos ni modifica los originales. Para iniciar solo la infraestructura sin Ollama, quitá `--profile editorial-model` y el servicio `ollama` de la lista.
 
+Antes de habilitar el polling, verificá que SH-02 y SH-01 estén publicados en n8n de desarrollo. Desde el relay, un POST sin credencial a `TELEGRAM_WORKFLOW_URL` debe devolver 403. Un 404 junto con `unknown webhook` en los logs señala que la entrada interna de SH-01 no está registrada. En ese caso, identificá los borradores integrados existentes, publicá SH-02 y luego SH-01, y reiniciá solo n8n de desarrollo si usaste la CLI. Confirmá que una solicitud autenticada con un chat ficticio ajeno a la lista devuelve `IGNORED`. Cerrá la recuperación con una respuesta del bot observada por el operador.
+
 Para confirmar que cada bot tiene un único receptor, compará solo el nombre esperado, sin imprimir secretos:
 
 ```powershell
