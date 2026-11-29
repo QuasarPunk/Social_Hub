@@ -1,5 +1,9 @@
 # Social Hub
 
+- Seguí la [hoja de ruta oficial](docs/ROADMAP.md). Aplicá Free First con opciones locales y remotas gratuitas, Product First con resultados observables, Agent Agnostic, Automation First, Main estable y documentación viva. Pedí validación humana real antes de cerrar una etapa.
+- La Etapa 5 sigue en desarrollo. Evaluá Gemini API Free con `gemini-3.5-flash-lite` si la cuenta tiene acceso gratuito y conservá Ollama como alternativa local. Mantené el motor independiente del proveedor, con cuotas, errores, tiempos de espera, procedencia y condiciones de privacidad documentadas. Cualquier cambio hacia un proveedor pago, activación de facturación o uso pago requiere autorización explícita.
+- La aplicación de escritorio 0.2 y el producto comercial 1.0 son objetivos futuros. Esperá aprobación humana de la calidad editorial y autorización nueva antes de iniciar la Etapa 6.
+
 - Trabajá en una rama de Git. Conservá las exportaciones originales y prepará copias saneadas para las pruebas y la revisión.
 - Versioná JSON legible en UTF-8, con nombres de nodos descriptivos. Al renombrar un nodo, revisá conexiones y expresiones que lo referencien.
 - Registrá la versión de n8n y la versión de los nodos al cambiar un workflow. Usá perfiles JSON versionados como fuente del catálogo editorial.

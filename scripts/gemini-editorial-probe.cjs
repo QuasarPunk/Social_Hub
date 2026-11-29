@@ -67,6 +67,7 @@ async function main() {
   console.log(JSON.stringify({
     model,
     modelVersion: result.modelVersion ?? null,
+    httpStatus: response.status,
     elapsedMs,
     platform: post.platform,
     copy: post.copy,

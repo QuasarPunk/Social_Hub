@@ -2,7 +2,7 @@
 
 **Sistema inteligente y autohospedado de gestión de contenidos para redes sociales**
 
-> **Estado:** En desarrollo · **Versión objetivo:** 0.1 (prototipo) · Etapas 4 y 4.1 completadas en el entorno principal
+> **Estado:** Social Hub 0.1 en desarrollo · Etapas 1 a 4 completadas · Etapa 5 en evaluación editorial
 
 ## ¿Qué es Social Hub?
 
@@ -12,8 +12,11 @@ El sistema prioriza herramientas autohospedables, software libre cuando sea posi
 
 ## Principios de desarrollo
 
-- **Free First.** Social Hub debe poder operar sin depender de servicios pagos. Priorizamos software libre, herramientas gratuitas, modelos abiertos y niveles gratuitos. Probamos opciones locales cuando sean técnicamente viables. No contratamos servicios ni activamos facturación. Si una función no alcanza una calidad razonable con opciones gratuitas, documentamos el límite y las alternativas y seguimos con el trabajo que pueda avanzar. Los proveedores pagos pueden incorporarse como opciones futuras.
-- **Independencia del agente.** Codex, OpenCode u otros agentes pueden retomar el trabajo a partir del repositorio. Cada misión termina con las pruebas y la documentación técnica al día, y con un [traspaso](docs/HANDOFF.md) que registre el estado, el último hito, los pendientes, los problemas conocidos, los comandos de verificación y la próxima misión. Las decisiones y el contexto operativo se conservan en el repositorio.
+- **Free First.** Priorizamos software libre y alternativas gratuitas, tanto locales como remotas.
+- **Product First.** Priorizamos resultados útiles y observables.
+- **Agent Agnostic y documentación viva.** Codex, OpenCode y otros agentes pueden continuar a partir del repositorio y su [traspaso](docs/HANDOFF.md).
+- **Automation First y main estable.** Probamos con fixtures y simulaciones en desarrollo antes de integrar.
+- **Validación humana real.** El operador confirma el resultado antes de cerrar cada etapa.
 
 ## Perfiles editoriales de ejemplo
 
@@ -147,15 +150,15 @@ La instalación principal usa el Telegram Relay como único receptor y SH-01 com
 
 | Etapa | Entregable | Estado |
 | --- | --- | --- |
-| **1. Infraestructura** | Docker, Compose, n8n Community, configuración y persistencia | **Completada** |
-| **2. Telegram** | Bot, webhook HTTPS, filtro por chat y respuesta | **Completada** (exportación del workflow pendiente como tarea documental) |
-| **3. Recepción y almacenamiento** | Recepción, almacenamiento y confirmación | **Completada funcionalmente** |
-| **4. Contexto editorial** | Clasificación dinámica, perfiles configurables y selección manual | Desplegada. Texto y selección validados en producción. Verificación de foto real en producción pendiente |
-| **4.1. Captura multimodal y sesiones de contenido** | Captura agrupada de fotos, texto y audio con transcripción configurable | **Completada.** Validada en el entorno principal |
-| **5. Generación con IA** | Borradores contextualizados por perfil y plataforma | **Completada en desarrollo.** SH-03 validado en Telegram e integrado en `main`; producción sigue en 4.1. [Validación](docs/editorial-drafts.md#validación-real-confirmada) |
-| **5.1. Calidad editorial** | Prompt versionado, perfiles enriquecidos y modelo local recomendado | **Corregida en rama.** Recomendación `llama3.2:3b` + prompt 3.2; validación aislada superada. Falta prueba real y aprobación antes de producción. [Evaluación](docs/editorial-drafts.md#corrección-v3-intención-contrato-y-saneamiento) |
+| **1. Infraestructura** | Docker, Compose, n8n y persistencia | **Completada** |
+| **2. Telegram** | Conexión del bot con la infraestructura | **Completada** |
+| **3. Recepción** | Captura y almacenamiento de texto, imágenes y audio | **Completada** |
+| **4. Clasificación** | Identificación del proyecto y perfil editorial | **Completada** |
+| **5. IA** | Generación de publicaciones y borradores | **En desarrollo** |
 | **6. Aprobación** | Aprobar, corregir o descartar desde Telegram | Pendiente |
 | **7. Validación** | Pruebas integrales, manejo de errores y documentación | Pendiente |
+
+La [hoja de ruta oficial](docs/ROADMAP.md) define la estrategia de IA, la aplicación instalable de Windows para 0.2 y el horizonte distribuible de 1.0 con modalidades Free, Premium y BYOK.
 
 ### Etapa 4 — Clasificación e identidad editorial
 
@@ -192,7 +195,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Gemini 3.5 Flash-Lite es el candidato para una evaluación gratuita con datos ficticios. La prueba de Instagram se ejecuta por separado y Ollama sigue como proveedor local de SH-03. [Evaluación y configuración de la clave](docs/editorial-drafts.md#evaluación-independiente-de-gemini-api)
+Gemini API Free es el candidato principal para generación editorial, empezando por Gemini 3.5 Flash-Lite si está disponible en el nivel gratuito de la cuenta. La prueba de Instagram se ejecuta por separado y Ollama queda como alternativa local. [Evaluación y configuración de la clave](docs/editorial-drafts.md#evaluación-independiente-de-gemini-api)
 
 ### Etapa 5.1 — Calidad editorial
 

@@ -261,6 +261,12 @@ try {
 
 La prueba pide una publicación de Instagram sobre pulsadores y Arduino con la voz de QuasarPunk. Usa `generateContent` y valida localmente el JSON antes de imprimir el texto completo, el identificador solicitado, la versión devuelta por Google cuando está disponible y los milisegundos transcurridos hasta leer la respuesta. Revisá el rigor técnico, la voz y la ausencia de acontecimientos inventados antes de considerar una integración. El script funciona de manera independiente de SH-03 y su contrato `DRAFT`. [Respuestas estructuradas](https://ai.google.dev/gemini-api/docs/structured-output)
 
+### Entrega futura de la clave a Docker
+
+DPAPI queda a cargo del usuario de Windows que ejecuta el arranque. Cuando se autorice la integración, un lanzador local descifrará la clave en memoria y la pasará al proceso de Compose mediante una variable temporal, eliminada en `finally`. El Compose de desarrollo declarará el secreto `gemini_api_key` con origen `environment: SOCIAL_HUB_GEMINI_SECRET` y lo concederá únicamente al servicio que llama a Gemini. El servicio leerá `/run/secrets/gemini_api_key`. La variable será origen del secreto de Compose y quedará fuera de `services.*.environment`, argumentos, imágenes, archivos `.env`, workflows y logs. El archivo DPAPI permanecerá en Windows, fuera del repositorio y de los montajes. [Secretos de Compose](https://docs.docker.com/reference/compose-file/secrets/)
+
+DPAPI protege el archivo de origen en reposo. Una vez entregada, la clave es legible por el servicio autorizado y por quien controle Docker. Limitá el acceso al motor y al contenedor, verificá el mecanismo con una clave ficticia y rotá la clave recreando solo el consumidor autorizado. La ruta de entrega queda como diseño para una integración posterior.
+
 ### Límites
 
 - La salida del modelo es no determinista: en corridas intermedias hicieron falta dos intentos o saneamiento adicional. El motor reintenta una vez y registra el resultado saneado; no garantiza una redacción idéntica.
