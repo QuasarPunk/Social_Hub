@@ -195,7 +195,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Gemini API Free es el candidato principal para generación editorial, empezando por Gemini 3.5 Flash-Lite si está disponible en el nivel gratuito de la cuenta. La prueba de Instagram se ejecuta por separado y Ollama queda como alternativa local. [Evaluación y configuración de la clave](docs/editorial-drafts.md#evaluación-independiente-de-gemini-api)
+Gemini API Free es el candidato principal para generación editorial. La primera prueba independiente de Instagram con Gemini 3.5 Flash-Lite devolvió HTTP 200 y queda pendiente de aprobación editorial. Ollama queda como alternativa local. [Evaluación y configuración de la clave](docs/editorial-drafts.md#evaluación-independiente-de-gemini-api)
 
 ### Etapa 5.1 — Calidad editorial
 

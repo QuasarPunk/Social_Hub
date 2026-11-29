@@ -69,6 +69,7 @@ async function main() {
     modelVersion: result.modelVersion ?? null,
     httpStatus: response.status,
     elapsedMs,
+    usage: result.usageMetadata ?? null,
     platform: post.platform,
     copy: post.copy,
   }, null, 2));
