@@ -192,6 +192,8 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
+Gemini 3.5 Flash-Lite es el candidato para una evaluación gratuita con datos ficticios. La prueba de Instagram se ejecuta por separado y Ollama sigue como proveedor local de SH-03. [Evaluación y configuración de la clave](docs/editorial-drafts.md#evaluación-independiente-de-gemini-api)
+
 ### Etapa 5.1 — Calidad editorial
 
 El prompt sale del perfil y está versionado. La comparación inicial usó la versión 2.1; la corrección v3 usa la versión 3.2. Los perfiles incorporan notas narrativas derivadas de su identidad, sin codificar marcas en workflows. El motor clasifica la intención en `generativo`, `documental` o `mixto`, conserva la copia del modelo, sanea frases genéricas, hashtags, emojis y CTA no pedidas, y registra advertencias en lugar de caer en silencio al ensamble trazable. `/borrador` se bloquea mientras haya una captura abierta.

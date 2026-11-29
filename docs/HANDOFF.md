@@ -1,5 +1,13 @@
 # Traspaso de Social Hub 0.1
 
+## Recuperación de desarrollo y evaluación de Gemini — 29 de noviembre de 2026
+
+- Punto de partida limpio en `dev/editorial-quality`, commit `430860c`. Docker mostraba los cuatro contenedores de desarrollo en `Exited (255)` tras el reinicio. El relay detenido explica la interrupción del bot. Producción ya estaba en ejecución.
+- Se levantó exclusivamente desarrollo con el Compose y los perfiles del arranque diario, `--pull never` y polling real desactivado mientras se verifica con simulación. Se conservaron los volúmenes, incluido el almacenamiento histórico. n8n 2.48.6, transcriptor y Ollama respondieron HTTP 200. Ollama conservó `llama3.2:3b` y los demás modelos instalados.
+- `node --test tests/*.test.cjs` pasó 69/69. El smoke test aislado encontró expectativas del perfil 2 para el catálogo actual de perfil 3. Se corrigió la prueba y el smoke test pasó con n8n 2.48.6, incluidos clasificación automática y manual, persistencia tras reinicio, captura multimodal y SH-03 simulado. El polling real queda pendiente de autorización.
+- Gemini 3.5 Flash-Lite queda como candidato editorial. El script pasó `node --check`, `--dry-run`, salida controlada sin clave y validación de una respuesta simulada. El próximo paso es verificar el nivel gratuito del proyecto y ejecutar el fixture con la clave local. Ollama sigue como alternativa y SH-03 conserva su configuración. [Procedimiento de evaluación](editorial-drafts.md#evaluación-independiente-de-gemini-api)
+- Objetivos futuros: aplicación de escritorio con panel de administración, gestión visual de perfiles editoriales y redes sociales, configuración de proveedores de IA, acceso directo al bot de Telegram y modalidades Free, Premium y con claves propias. Quedan fuera de esta misión.
+
 ## Estado técnico
 
 La Etapa 4.1 está desplegada con n8n 2.48.6. El relay es el único receptor de Telegram y procesa mensajes y callbacks. SH-01 recibe mensajes por una ruta interna con Header Auth y ejecuta SH-02. El relay conserva los originales, transcribe y clasifica con el catálogo de `projects/*/profile.json`. El contrato persistido es `CLASSIFIED` 1.0. [Arquitectura y contrato](editorial-classification.md)

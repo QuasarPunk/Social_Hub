@@ -229,6 +229,38 @@ El harness usa registros ficticios, instala el proveedor Ollama dentro del relay
 
 Los tres lotes quedaron en `DRAFT`, con `provider=ollama`, `model=llama3.2:3b`, `prompt_version=3.2` y `provenance=model`. Las copias conservaron los hechos aportados, no repitieron la instrucción, no incluyeron hashtags ni emojis en el texto cuando correspondía y no agregaron pregunta final. Los textos definitivos de esa corrida quedan en el volumen aislado de validación; este documento no reproduce respuestas crudas.
 
+## Evaluación independiente de Gemini API
+
+El candidato gratuito es `gemini-3.5-flash-lite`, modelo estable con entrada y salida gratuitas en inferencia estándar y soporte de JSON estructurado. Argentina figura en las regiones habilitadas. Un proyecto activo puede requerir verificación para acceder al nivel gratuito. Google puede usar entradas y respuestas gratuitas para mejorar sus productos. La prueba envía únicamente un fixture escrito para esta evaluación, sin herramientas ni archivos. [Modelo y precios](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [Regiones](https://ai.google.dev/gemini-api/docs/available-regions) · [Condiciones](https://ai.google.dev/gemini-api/terms)
+
+Consultá los valores efectivos de RPM, TPM de entrada y RPD para el modelo en el proyecto de AI Studio. Los límites se aplican por proyecto, la cuota diaria se reinicia a medianoche del Pacífico y el exceso devuelve HTTP 429. La disponibilidad y la cuota efectiva del proyecto quedan pendientes de verificar con la cuenta de prueba. Si el nivel gratuito no está disponible o la calidad no alcanza, Ollama sigue como alternativa local. [Límites oficiales](https://ai.google.dev/gemini-api/docs/rate-limits) · [Cuota del proyecto](https://aistudio.google.com/rate-limit)
+
+Desde PowerShell, creá una clave de autorización en un proyecto que figure como gratuito en Google AI Studio, con facturación desactivada. Guardala fuera del repositorio en `%LOCALAPPDATA%\SocialHub\gemini-api-key.dpapi`. Estos comandos usan DPAPI, que restringe el descifrado al mismo usuario de Windows en la misma máquina. Pegá la clave solo en el prompt oculto. [Claves de Gemini](https://ai.google.dev/gemini-api/docs/api-key)
+
+```powershell
+$geminiDir = Join-Path $env:LOCALAPPDATA 'SocialHub'
+New-Item -ItemType Directory -Force -Path $geminiDir | Out-Null
+$geminiPath = Join-Path $geminiDir 'gemini-api-key.dpapi'
+Read-Host 'Clave API de Gemini' -AsSecureString |
+  ConvertFrom-SecureString | Set-Content -LiteralPath $geminiPath -Encoding ascii
+```
+
+Desde la raíz del repositorio, `node scripts/gemini-editorial-probe.cjs --dry-run` muestra el fixture y el esquema sin red. Para ejecutar la prueba real:
+
+```powershell
+$geminiPath = Join-Path $env:LOCALAPPDATA 'SocialHub/gemini-api-key.dpapi'
+$geminiSecret = Get-Content -LiteralPath $geminiPath | ConvertTo-SecureString
+try {
+  $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', $geminiSecret).Password
+  node scripts/gemini-editorial-probe.cjs
+} finally {
+  Remove-Item Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
+  $geminiSecret.Dispose()
+}
+```
+
+La prueba pide una publicación de Instagram sobre pulsadores y Arduino con la voz de QuasarPunk. Usa `generateContent` y valida localmente el JSON antes de imprimir el texto completo, el identificador solicitado, la versión devuelta por Google cuando está disponible y los milisegundos transcurridos hasta leer la respuesta. Revisá el rigor técnico, la voz y la ausencia de acontecimientos inventados antes de considerar una integración. El script funciona de manera independiente de SH-03 y su contrato `DRAFT`. [Respuestas estructuradas](https://ai.google.dev/gemini-api/docs/structured-output)
+
 ### Límites
 
 - La salida del modelo es no determinista: en corridas intermedias hicieron falta dos intentos o saneamiento adicional. El motor reintenta una vez y registra el resultado saneado; no garantiza una redacción idéntica.
