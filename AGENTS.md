@@ -1,11 +1,17 @@
 # Social Hub
 
+- Seguí la [hoja de ruta oficial](docs/ROADMAP.md). Aplicá Free First con opciones locales y remotas gratuitas, Product First con resultados observables, Agent Agnostic, Automation First, Main estable y documentación viva. Pedí validación humana real antes de cerrar una etapa.
+- La Etapa 5 sigue en desarrollo. Gemini API Free con `gemini-3.5-flash-lite` es el proveedor principal de desarrollo y Ollama queda como alternativa local explícita. Para Gemini usá solo capturas ficticias con la línea `Gemini: texto ficticio` y el [arranque protegido por DPAPI](docs/editorial-drafts.md#gemini-en-sh-03). Mantené el motor independiente del proveedor, con cuotas, errores, tiempos de espera, procedencia y condiciones de privacidad documentadas. Cualquier cambio hacia un proveedor pago, activación de facturación o uso pago requiere autorización explícita.
+- Gemini fue validado por el operador en desarrollo. Cerrá la Etapa 5 únicamente después de su prueba real en producción. Conservá autorización por captura mientras se diseña un consentimiento persistente y revocable. [Despliegue y reversión](docs/editorial-drafts.md#producción-y-reversión)
+- La aplicación de escritorio 0.2 y el producto comercial 1.0 son objetivos futuros. Esperá aprobación humana de la calidad editorial y autorización nueva antes de iniciar la Etapa 6.
+
 - Trabajá en una rama de Git. Conservá las exportaciones originales y prepará copias saneadas para las pruebas y la revisión.
 - Versioná JSON legible en UTF-8, con nombres de nodos descriptivos. Al renombrar un nodo, revisá conexiones y expresiones que lo referencien.
 - Registrá la versión de n8n y la versión de los nodos al cambiar un workflow. Usá perfiles JSON versionados como fuente del catálogo editorial.
 - Usá datos ficticios, credenciales de prueba y almacenamiento separado. Excluí del repositorio secretos, referencias privadas de credenciales, IDs de instancias, chats reales, webhooks y datos de ejecución.
 - Ejecutá `node --test tests/*.test.cjs` para los cambios en el teclado. Para la verificación con n8n, seguí [el procedimiento de desarrollo](docs/development-workflow.md).
 - Para el servicio interno de Telegram, usá secretos de Compose y una credencial Header Auth de n8n para la clave interna. Verificá el envío con [Telegram simulado y n8n aislado](docs/telegram-relay.md#verificación-aislada).
+- Para recuperar Telegram en desarrollo, verificá la publicación de SH-02 y SH-01 y la ruta interna autenticada. Cerrá la recuperación cuando el operador confirme una respuesta real del bot. [Arranque diario](docs/development-workflow.md#arranque-diario-de-los-entornos)
 - Solicitá autorización antes de operar sobre workflows publicados, webhooks, datos reales o infraestructura externa, enviar mensajes reales o hacer push.
 - Aplicá Free First. Priorizá software libre, modelos abiertos, opciones locales viables y niveles gratuitos. No contrates servicios ni actives facturación. Documentá los límites de calidad y las alternativas cuando una opción gratuita resulte insuficiente. Seguí avanzando donde sea viable y mantené los proveedores pagos futuros como opciones.
 - Empezá cada misión leyendo [el traspaso](docs/HANDOFF.md). Al cerrarla, actualizá el traspaso, README.md, la documentación técnica pertinente y las pruebas necesarias. Registrá decisiones, comandos, resultados, problemas conocidos y la próxima misión en el repositorio para que Codex, OpenCode u otro agente pueda continuar sin acceder a la conversación anterior.
@@ -16,3 +22,7 @@
 - Antes de integrar SH-03, resolvé la [incidencia de la vista previa](docs/HANDOFF.md#incidencia-sh-03-en-telegram) y validá la respuesta y la persistencia del lote en desarrollo. Registrá códigos de error y contadores sin volcar prompts, respuestas crudas, credenciales ni materiales privados.
 - Después de reiniciar Docker, levantá los entornos con el [arranque diario](docs/development-workflow.md#arranque-diario-de-los-entornos). Producción vuelve sola; desarrollo requiere el Compose con perfiles y no usa `down -v`.
 - Para SH-03, el esquema del proveedor debe limitar `maxItems` a los fragmentos disponibles; si Ollama repite IDs pese a `uniqueItems`, normalizá la selección con advertencia en lugar de persistir un borrador duplicado.
+- El prompt editorial es versionado y sale del perfil: saneá hashtags y emojis que aparezcan en `copy`, conservá la copia del modelo, registrá las omisiones como advertencias y revertí al ensamble trazable solo ante fallo del proveedor.
+- Para la Etapa 5.1 usá `llama3.2:3b` con el prompt 3.2 como referencia local en desarrollo. Distinguí los modos `generativo`, `documental` y `mixto`, y no repitas la solicitud del usuario como texto final.
+- Con captura abierta, `/borrador` debe rechazarse con un mensaje explícito; nunca debe reutilizar el lote de una captura anterior. [Corrección v3](docs/editorial-drafts.md#corrección-v3-intención-contrato-y-saneamiento)
+- No promovás `llama3.2:3b` ni el prompt 3.2 a producción sin validación real en el bot de desarrollo y aprobación humana. No inicies la Etapa 6 sin autorización nueva.

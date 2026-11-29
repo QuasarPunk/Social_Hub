@@ -2,7 +2,7 @@
 
 **Sistema inteligente y autohospedado de gestión de contenidos para redes sociales**
 
-> **Estado:** En desarrollo · **Versión objetivo:** 0.1 (prototipo) · Etapas 4 y 4.1 completadas en el entorno principal
+> **Estado:** Social Hub 0.1 en desarrollo · Etapas 1 a 4 completadas · Etapa 5 en evaluación editorial
 
 ## ¿Qué es Social Hub?
 
@@ -12,8 +12,11 @@ El sistema prioriza herramientas autohospedables, software libre cuando sea posi
 
 ## Principios de desarrollo
 
-- **Free First.** Social Hub debe poder operar sin depender de servicios pagos. Priorizamos software libre, herramientas gratuitas, modelos abiertos y niveles gratuitos. Probamos opciones locales cuando sean técnicamente viables. No contratamos servicios ni activamos facturación. Si una función no alcanza una calidad razonable con opciones gratuitas, documentamos el límite y las alternativas y seguimos con el trabajo que pueda avanzar. Los proveedores pagos pueden incorporarse como opciones futuras.
-- **Independencia del agente.** Codex, OpenCode u otros agentes pueden retomar el trabajo a partir del repositorio. Cada misión termina con las pruebas y la documentación técnica al día, y con un [traspaso](docs/HANDOFF.md) que registre el estado, el último hito, los pendientes, los problemas conocidos, los comandos de verificación y la próxima misión. Las decisiones y el contexto operativo se conservan en el repositorio.
+- **Free First.** Priorizamos software libre y alternativas gratuitas, tanto locales como remotas.
+- **Product First.** Priorizamos resultados útiles y observables.
+- **Agent Agnostic y documentación viva.** Codex, OpenCode y otros agentes pueden continuar a partir del repositorio y su [traspaso](docs/HANDOFF.md).
+- **Automation First y main estable.** Probamos con fixtures y simulaciones en desarrollo antes de integrar.
+- **Validación humana real.** El operador confirma el resultado antes de cerrar cada etapa.
 
 ## Perfiles editoriales de ejemplo
 
@@ -99,6 +102,8 @@ Las exportaciones históricas versionadas son copias saneadas. Conservá los ori
 
 Tras reiniciar Docker Desktop, seguí el [arranque diario de ambos entornos](docs/development-workflow.md#arranque-diario-de-los-entornos). Para preparar el circuito integrado o reproducir su prueba aislada, seguí la [verificación de la Etapa 4](docs/editorial-classification.md#verificación-aislada). La [guía del relay](docs/telegram-relay.md) también conserva el procedimiento de la primera prueba de teclados.
 
+En desarrollo, verificá que SH-02 y SH-01 estén publicados antes de habilitar el polling. Si el relay reintenta y n8n registra un webhook interno desconocido, revisá la publicación en el procedimiento de arranque.
+
 **Requisitos:** Docker Desktop con Docker Compose funcionando. El entorno inicial se desarrolló sobre Windows 11 x64 con WSL 2.
 
 Iniciar Docker Desktop y esperar a que el motor esté operativo antes de ejecutar Compose.
@@ -147,14 +152,15 @@ La instalación principal usa el Telegram Relay como único receptor y SH-01 com
 
 | Etapa | Entregable | Estado |
 | --- | --- | --- |
-| **1. Infraestructura** | Docker, Compose, n8n Community, configuración y persistencia | **Completada** |
-| **2. Telegram** | Bot, webhook HTTPS, filtro por chat y respuesta | **Completada** (exportación del workflow pendiente como tarea documental) |
-| **3. Recepción y almacenamiento** | Recepción, almacenamiento y confirmación | **Completada funcionalmente** |
-| **4. Contexto editorial** | Clasificación dinámica, perfiles configurables y selección manual | Desplegada. Texto y selección validados en producción. Verificación de foto real en producción pendiente |
-| **4.1. Captura multimodal y sesiones de contenido** | Captura agrupada de fotos, texto y audio con transcripción configurable | **Completada.** Validada en el entorno principal |
-| **5. Generación con IA** | Borradores contextualizados por perfil y plataforma | SH-03 corregido en desarrollo. Falta la validación final en Telegram; producción sigue en 4.1. [Traspaso](docs/HANDOFF.md#incidencia-sh-03-en-telegram) |
+| **1. Infraestructura** | Docker, Compose, n8n y persistencia | **Completada** |
+| **2. Telegram** | Conexión del bot con la infraestructura | **Completada** |
+| **3. Recepción** | Captura y almacenamiento de texto, imágenes y audio | **Completada** |
+| **4. Clasificación** | Identificación del proyecto y perfil editorial | **Completada** |
+| **5. IA** | Generación de publicaciones y borradores | **En desarrollo** |
 | **6. Aprobación** | Aprobar, corregir o descartar desde Telegram | Pendiente |
 | **7. Validación** | Pruebas integrales, manejo de errores y documentación | Pendiente |
+
+La [hoja de ruta oficial](docs/ROADMAP.md) define la estrategia de IA, la aplicación instalable de Windows para 0.2 y el horizonte distribuible de 1.0 con modalidades Free, Premium y BYOK.
 
 ### Etapa 4 — Clasificación e identidad editorial
 
@@ -189,7 +195,15 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 ### Etapa 5 — Motor editorial SH-03
 
-SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta en desarrollo; la validación final en Telegram y el despliegue en producción siguen pendientes. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
+SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
+
+Gemini API Free con `gemini-3.5-flash-lite` es el proveedor principal de SH-03 y ya fue validado en el bot de desarrollo. Ollama queda como alternativa local explícita. La Etapa 5 se cierra con la validación humana en el bot principal. [Arranque, clave DPAPI y prueba en Telegram](docs/editorial-drafts.md#gemini-en-sh-03)
+
+### Etapa 5.1 — Calidad editorial
+
+El prompt sale del perfil y está versionado. La comparación inicial usó la versión 2.1; la corrección v3 usa la versión 3.2. Los perfiles incorporan notas narrativas derivadas de su identidad, sin codificar marcas en workflows. El motor clasifica la intención en `generativo`, `documental` o `mixto`, conserva la copia del modelo, sanea frases genéricas, hashtags, emojis y CTA no pedidas, y registra advertencias en lugar de caer en silencio al ensamble trazable. `/borrador` se bloquea mientras haya una captura abierta.
+
+En tres capturas ficticias y un equipo sin GPU dedicada, `llama3.2:3b` cubrió los tres casos y respetó todas las restricciones; `qwen2.5:3b` fue menos fiable en los hechos y `qwen2.5:1.5b` resultó el más rápido pero perdió información. Tras la validación real fallida con prompt 2.1, la corrección v3 pasó 69 pruebas y los tres casos aislados con `llama3.2:3b` + prompt 3.2. La combinación sigue siendo solo de desarrollo: no se promovió a producción ni se inició la Etapa 6. [Mediciones, corrección y límites](docs/editorial-drafts.md#corrección-v3-intención-contrato-y-saneamiento)
 
 ### Evolución futura (fuera del alcance de 0.1)
 
@@ -280,4 +294,16 @@ La vista previa de `/borrador` fallaba porque el esquema de Ollama permitía ped
 
 ---
 
-**Estado actual:** SH-01, SH-02 y SH-03 están integrados en `main`; la recepción, el almacenamiento, la clasificación y los borradores editoriales quedaron validados en desarrollo. SH-03 no está desplegado en producción. La siguiente mejora planificada es la Etapa 5.1 en `dev/editorial-quality`.
+### 24 de noviembre de 2026 — Etapa 5.1: calidad editorial en rama
+
+Se evaluaron tres modelos locales gratuitos con un conjunto fijo de capturas ficticias de los tres proyectos. `llama3.2:3b` con el prompt 2.1 obtuvo la mejor cobertura de hechos y cumplimiento de restricciones, con 160,4 segundos y 4,944 GiB de memoria en el contenedor de Ollama. La combinación queda como referencia de desarrollo; no está aprobada para producción. Pasaron 66 pruebas de Node.js. [Detalles](docs/editorial-drafts.md#etapa-51-calidad-editorial)
+
+---
+
+### 24 de noviembre de 2026 — Corrección v3 de calidad editorial
+
+La validación real con prompt 2.1 reprodujo la instrucción del usuario como texto final y agregó apertura genérica, pregunta y hashtag. La corrección introdujo modos `generativo`, `documental` y `mixto`, prompt `3.2`, contrato `DRAFT` sin `opening`/`cta`, saneamiento de copias con advertencias y bloqueo de `/borrador` durante capturas activas. Pasaron 69 pruebas y los tres casos ficticios con `llama3.2:3b`, sin acceso a Telegram real. La combinación continúa en desarrollo; no está aprobada para producción. [Detalles](docs/editorial-drafts.md#corrección-v3-intención-contrato-y-saneamiento)
+
+---
+
+**Estado actual:** SH-01, SH-02 y SH-03 están integrados en `main`; la recepción, el almacenamiento, la clasificación y los borradores editoriales quedaron validados en desarrollo. SH-03 no está desplegado en producción. La corrección v3 de la Etapa 5.1 está verificada de forma aislada en `dev/editorial-quality` y espera validación real y aprobación humana; la Etapa 6 sigue pendiente.

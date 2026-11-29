@@ -65,7 +65,7 @@ function requestTelegram(fetchTelegram, botToken, method, payload, signal) {
   });
 }
 
-function createRelay({ botToken, relayKey, allowedChats, fetchTelegram = fetch, timeoutMs = 5000, intake, generateDraft, log = () => {} }) {
+function createRelay({ botToken, relayKey, allowedChats, fetchTelegram = fetch, timeoutMs = 5000, intake, generateDraft, pollingStatus, log = () => {} }) {
   if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(botToken ?? '')
     || !/^[a-f0-9]{64}$/.test(relayKey ?? '') || !allowedChats?.length
     || allowedChats.some(value => chatId(value) === null)) {
@@ -78,6 +78,10 @@ function createRelay({ botToken, relayKey, allowedChats, fetchTelegram = fetch, 
   async function handle(request, response) {
     if (!timingSafeEqual(digest(request.headers.authorization ?? ''), expectedAuth)) {
       return error(response, 401, 'unauthorized');
+    }
+    if (pollingStatus && request.method === 'GET' && request.url === '/polling-status') {
+      response.writeHead(200, JSON_HEADERS);
+      return response.end(JSON.stringify(pollingStatus()));
     }
     const isIntake = request.url === '/classify' && intake;
     const isDraft = request.url === '/drafts' && generateDraft;
@@ -244,19 +248,28 @@ if (require.main === module) {
     const intake = workflowUrl && (options.capture?.ingest ?? createIntake({ ...options, fetchPhoto: fetchMedia }));
     if (process.env.EDITORIAL_ENABLED === '1') {
       const { createEditorialEngine } = require('./editorial-drafts.cjs');
-      const { ollamaProvider, templateProvider } = require('./editorial-provider.cjs');
+      const { geminiProvider, ollamaProvider, templateProvider } = require('./editorial-provider.cjs');
       const kind = process.env.EDITORIAL_PROVIDER ?? 'ollama';
-      if (!['ollama', 'template'].includes(kind)) throw new Error('invalid_editorial_provider');
+      if (!['gemini', 'ollama', 'template'].includes(kind)) throw new Error('invalid_editorial_provider');
+      const providers = {
+        gemini: () => geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL }),
+        ollama: () => ollamaProvider({
+          url: process.env.EDITORIAL_OLLAMA_URL ?? 'http://ollama:11434',
+          model: process.env.EDITORIAL_MODEL ?? 'llama3.2:3b',
+        }),
+        template: () => templateProvider,
+      };
       options.editorial = createEditorialEngine({
         records: options.records, incoming: options.incoming, drafts: '/data/drafts',
-        provider: kind === 'template' ? templateProvider : ollamaProvider({
-          url: process.env.EDITORIAL_OLLAMA_URL ?? 'http://ollama:11434',
-          model: process.env.EDITORIAL_MODEL ?? 'qwen2.5:1.5b',
-        }),
+        provider: providers[kind](),
         vision: kind === 'ollama' && process.env.EDITORIAL_VISION === '1',
       });
     }
-    const server = createRelay({ botToken, relayKey, allowedChats, intake, generateDraft: options.editorial?.request, log: console.log });
+    let lastPoll;
+    let pollingFailed = false;
+    const server = createRelay({ botToken, relayKey, allowedChats, intake, generateDraft: options.editorial?.request,
+      pollingStatus: () => ({ enabled: integrated, healthy: integrated && !pollingFailed && Date.now() - lastPoll < 55000 }),
+      log: console.log });
     if (seed) {
       if (options.allowedChats.size !== 1) throw new Error('expected_single_chat');
       seedRecord(options.records, options.projects, options.allowedChats.values().next().value);
@@ -277,10 +290,12 @@ if (require.main === module) {
       server.once('listening', () => {
         const receiver = integrated
           ? { ...options, expectedBot, onListening: options.capture && startCapture,
+            onPoll: () => { lastPoll = Date.now(); },
             dispatchMessage: workflowDispatcher(workflowUrl, relayKey) }
           : options;
         pollCallbacks(receiver, controller.signal).catch(failure => {
           if (controller.signal.aborted) return;
+          pollingFailed = true;
           controller.abort();
           if (timer) clearInterval(timer);
           const reason = {

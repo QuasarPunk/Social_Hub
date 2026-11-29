@@ -84,6 +84,7 @@ async function pollCallbacks(options, signal) {
         offset, timeout: 20, allowed_updates: dispatchMessage ? ['message', 'callback_query'] : ['callback_query'],
       }, 25000, signal);
       if (!Array.isArray(updates)) throw new Error('invalid_updates');
+      options.onPoll?.();
       if (!listening) {
         log(dispatchMessage ? 'Recepción de mensajes y callbacks activa' : 'Recepción de callback_query activa');
         options.onListening?.();
