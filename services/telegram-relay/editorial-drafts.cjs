@@ -3,6 +3,7 @@ const { resolve, join, sep } = require('node:path');
 const { atomicWrite, readRecord } = require('./editorial.cjs');
 const { EditorialError, editorialPlan } = require('./editorial-provider.cjs');
 const prompt = require('./editorial-prompts/v3.json');
+const geminiPrompt = require('./editorial-prompts/gemini.json');
 
 const layout = {
   instagram: { max_fragments: 3, maxChars: 650, label: 'Sensorial y breve' },
@@ -65,9 +66,9 @@ function polishCopy(value, preferences = {}) {
   return { text, removed };
 }
 
-function cleanCopy(value, maxChars, preferences = {}) {
+function cleanCopy(value, maxChars, preferences = {}, preserveWording = false) {
   if (typeof value !== 'string') return { text: null, reason: 'ausente', removed: [] };
-  const polished = polishCopy(value, preferences);
+  const polished = preserveWording ? { text: value, removed: [] } : polishCopy(value, preferences);
   let text = polished.text.replace(/\r\n/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const removed = [...polished.removed];
   if (preferences.inline_hashtags !== true && /#[\p{L}\p{N}_]{2,40}/u.test(text)) {
@@ -82,7 +83,7 @@ function cleanCopy(value, maxChars, preferences = {}) {
   if (!text) return { text: null, reason: 'vacia', removed };
   if (text.length > maxChars - 50) return { text: null, reason: 'larga', removed };
   if (/[\u0000-\u001f\u007f]/.test(text.replace(/\n/g, ''))) return { text: null, reason: 'control', removed };
-  if (fillerCopy.test(text)) return { text: null, reason: 'relleno', removed };
+  if (!preserveWording && fillerCopy.test(text)) return { text: null, reason: 'relleno', removed };
   if (text.split(/\n\n+/).length > 5) return { text: null, reason: 'parrafos', removed };
   return { text, reason: null, removed };
 }
@@ -166,24 +167,34 @@ function extractTopics(statement, profile) {
   return topic.length >= 8 ? topic : null;
 }
 
-function materialContext(record, warnings) {
+const geminiConsent = /^Gemini: texto ficticio$/i;
+
+function materialContext(record, warnings, gemini = false) {
   const grouped = record.capture?.materials;
   if (grouped !== undefined && !Array.isArray(grouped)) throw new EditorialError('invalid_capture_contract');
   const segments = [];
   const media = new Map();
+  let authorized = false;
   for (const item of grouped ?? [{ type: record.type, text: record.instruction, media_path: record.media_path }]) {
-    if (simple(item.text)) segments.push(item.text);
-    if (simple(item.transcription?.text)) segments.push(item.transcription.text);
+    if (simple(item.text) && (!gemini || item.type === 'text')) {
+      const lines = item.text.split(/\r?\n/);
+      if (item.type === 'text' && lines.some(line => geminiConsent.test(line.trim()))) authorized = true;
+      segments.push(lines.filter(line => !geminiConsent.test(line.trim())).join('\n'));
+    }
+    if (simple(item.transcription?.text) && (!gemini || ['voice', 'audio'].includes(item.type))) {
+      segments.push(item.transcription.text);
+    }
     if (typeof item.media_path === 'string' && permittedMedia.test(item.media_path)
       && ['photo', 'voice', 'audio'].includes(item.type)) {
       media.set(item.media_path, { type: item.type, path: item.media_path });
     } else if (item.media_path) warnings.add('ruta_multimedia_no_compatible');
   }
+  if (gemini && !authorized) throw new EditorialError('provider_consent_required');
   return { segments, media: [...media.values()] };
 }
 
-function interpretIntent(record, profile, warnings) {
-  const { segments, media } = materialContext(record, warnings);
+function interpretIntent(record, profile, warnings, gemini = false) {
+  const { segments, media } = materialContext(record, warnings, gemini);
   const flags = {
     hashtags: profile.preferences?.use_hashtags === true,
     emojis: profile.preferences?.use_emojis === true,
@@ -271,7 +282,7 @@ function schemaFor(platforms, ids) {
   };
 }
 
-function validatePlan(plan, platforms, size, warnings = new Set(), intent = {}, preferences = {}) {
+function validatePlan(plan, platforms, size, warnings = new Set(), intent = {}, preferences = {}, preserveWording = false) {
   const exact = (object, keys) => !!object && typeof object === 'object' && !Array.isArray(object)
     && Object.keys(object).length === keys.length && keys.every(key => Object.hasOwn(object, key));
   const fail = reason => {
@@ -287,7 +298,7 @@ function validatePlan(plan, platforms, size, warnings = new Set(), intent = {}, 
     const picked = plan.destinations[platform];
     const keys = picked && typeof picked === 'object' && !Array.isArray(picked) ? Object.keys(picked) : [];
     if (!keys.every(key => ['copy', 'fragments'].includes(key)) || !keys.includes('copy') || !keys.includes('fragments')) fail('destination_shape');
-    const clean = cleanCopy(picked.copy, menu.maxChars, preferences);
+    const clean = cleanCopy(picked.copy, menu.maxChars, preferences, preserveWording);
     for (const warning of clean.removed) warnings.add(warning);
     if (!clean.text) fail('copy_' + clean.reason);
     const minimum = preferences.brief ? 60 : 80;
@@ -298,10 +309,12 @@ function validatePlan(plan, platforms, size, warnings = new Set(), intent = {}, 
       if (normalizedCopy === normalizedLiteral || (normalizedLiteral.length > 20 && normalizedCopy.startsWith(normalizedLiteral)
         && clean.text.length < normalizedLiteral.length + 80)) fail('copy_literal_instruction');
     }
-    if (directiveStart.test(clean.text)) fail('copy_literal_instruction');
-    if (/^\*{1,2}[^*\n]+\*{1,2}\s*[:.!]?\s*\n/i.test(clean.text)
-      || /^(?:hola|estimad|en este post|descubre|en nuestro [uú]ltimo proyecto|hoy en d[ií]a)/i.test(clean.text)) fail('copy_generic_opening');
-    if (bannedCopyPhrases.test(normalizedCopy)) fail('copy_generic_phrase');
+    if (!preserveWording) {
+      if (directiveStart.test(clean.text)) fail('copy_literal_instruction');
+      if (/^\*{1,2}[^*\n]+\*{1,2}\s*[:.!]?\s*\n/i.test(clean.text)
+        || /^(?:hola|estimad|en este post|descubre|en nuestro [uú]ltimo proyecto|hoy en d[ií]a)/i.test(clean.text)) fail('copy_generic_opening');
+      if (bannedCopyPhrases.test(normalizedCopy)) fail('copy_generic_phrase');
+    }
     if (!preferences.call_to_action && /\?\s*$/.test(clean.text)) fail('restriction_final_question');
     picked.copy = clean.text;
     if (!Array.isArray(picked.fragments)) fail('fragments_type');
@@ -364,12 +377,14 @@ function createEditorialEngine({ records, drafts, incoming, provider, vision = f
     if (!targets.length) throw new EditorialError('no_supported_platforms');
 
     const warnings = new Set();
-    const intent = interpretIntent(record, profile, warnings);
+    const gemini = provider.name === 'gemini';
+    const activePrompt = gemini ? geminiPrompt : prompt;
+    const intent = interpretIntent(record, profile, warnings, gemini);
     if (!intent.mode) throw new EditorialError('no_editorial_facts');
     const preferences = intent.flags;
     const fragments = intent.fragments;
     const platforms = platformMenus(profile, preferences, targets);
-    const images = vision ? imageInput(intent.media, incoming, warnings) : [];
+    const images = vision && !gemini ? imageInput(intent.media, incoming, warnings) : [];
     if (intent.media.some(x => x.type === 'photo') && !images.length) warnings.add('foto_sin_interpretacion_visual');
     const input = {
       profile: { name: profile.name, project_id: profile.project_id, language: profile.communication?.language,
@@ -386,9 +401,9 @@ function createEditorialEngine({ records, drafts, incoming, provider, vision = f
       preferences: { ...preferences, default_hashtags: profile.preferences?.default_hashtags ?? [] },
     };
     const start = now();
-    const { result, attempted, imageUsed } = await editorialPlan(provider, {
-      system: prompt.system, input, schema: schemaFor(platforms, fragments.map(x => x.id)), images,
-    }, plan => validatePlan(plan, platforms, fragments.length, warnings, intent, preferences), stop, wait);
+    const { result, attempted, imageUsed, metadata, tokens } = await editorialPlan(provider, {
+      system: activePrompt.system, input, schema: schemaFor(platforms, fragments.map(x => x.id)), images,
+    }, plan => validatePlan(plan, platforms, fragments.length, warnings, intent, preferences, gemini), stop, wait);
     const duration = now() - start;
     if (images.length && !imageUsed) warnings.add('foto_sin_interpretacion_visual');
     const generatedAt = new Date(now()).toISOString();
@@ -406,9 +421,10 @@ function createEditorialEngine({ records, drafts, incoming, provider, vision = f
       project_id: record.project_id,
       profile_version: record.profile_version,
       status: 'DRAFT',
-      generation: { provider: provider.name, model: provider.model, prompt_version: prompt.version,
+      generation: { provider: provider.name, model: metadata?.model ?? provider.model, prompt_version: activePrompt.version,
         mode: intent.mode, topics: intent.topics, provenance: provider.name === 'template' ? 'template_fallback' : 'model',
         attempted, generated_at: generatedAt, duration_ms: duration,
+        ...(Object.keys(tokens).length && { tokens }),
         visual_category: imageUsed ? result.visual : null },
       warnings: [...warnings],
       errors: [],

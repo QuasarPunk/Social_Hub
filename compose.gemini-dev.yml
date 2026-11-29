@@ -1,0 +1,14 @@
+services:
+  telegram-relay:
+    # Compose necesita una raíz escribible para inyectar secretos de origen environment.
+    read_only: false
+    environment:
+      EDITORIAL_PROVIDER: gemini
+      EDITORIAL_MODEL: "${EDITORIAL_GEMINI_MODEL:-gemini-3.5-flash-lite}"
+      EDITORIAL_VISION: "0"
+    secrets:
+      - gemini_api_key
+
+secrets:
+  gemini_api_key:
+    environment: SOCIAL_HUB_GEMINI_SECRET

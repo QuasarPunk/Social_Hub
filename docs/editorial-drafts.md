@@ -263,13 +263,29 @@ La prueba pide una publicación de Instagram sobre pulsadores y Arduino con la v
 
 ### Primera prueba real
 
-El fixture de pulsadores y Arduino respondió HTTP 200 con modelo efectivo `gemini-3.5-flash-lite`, inferencia estándar y JSON válido. El tiempo hasta leer la respuesta completa fue de 2572 ms. Gemini informó 134 tokens de entrada y 169 de salida, 303 en total. El texto explicó `INPUT_PULLUP`, `HIGH` en reposo, `LOW` al pulsar y el rebote de contactos. La integración de SH-03 espera aprobación editorial humana.
+El fixture independiente de pulsadores y Arduino respondió HTTP 200 con modelo efectivo `gemini-3.5-flash-lite`, inferencia estándar y JSON válido. El tiempo hasta leer la respuesta completa fue de 2572 ms. Gemini informó 134 tokens de entrada y 169 de salida, 303 en total. Esta prueba motivó la aprobación del proveedor para desarrollo.
 
-### Entrega futura de la clave a Docker
+## Gemini en SH-03
 
-DPAPI queda a cargo del usuario de Windows que ejecuta el arranque. Cuando se autorice la integración, un lanzador local descifrará la clave en memoria y la pasará al proceso de Compose mediante una variable temporal, eliminada en `finally`. El Compose de desarrollo declarará el secreto `gemini_api_key` con origen `environment: SOCIAL_HUB_GEMINI_SECRET` y lo concederá únicamente al servicio que llama a Gemini. El servicio leerá `/run/secrets/gemini_api_key`. La variable será origen del secreto de Compose y quedará fuera de `services.*.environment`, argumentos, imágenes, archivos `.env`, workflows y logs. El archivo DPAPI permanecerá en Windows, fuera del repositorio y de los montajes. [Secretos de Compose](https://docs.docker.com/reference/compose-file/secrets/)
+Gemini es el proveedor principal del arranque de desarrollo. Usa `gemini-3.5-flash-lite` y el prompt 4.0, con copia completa por destino y referencias de hechos en JSON estructurado. El contrato `DRAFT` 1.0 conserva los modos documental, generativo y mixto. `generation` registra proveedor, modelo, versión de prompt, latencia, intentos, procedencia y tokens de entrada, salida, razonamiento y total cuando Google informa esos contadores. Una regeneración por un error reintentable se limita a un intento adicional con el mismo proveedor. Los lotes guardados se reutilizan y los errores de cuota, credencial o disponibilidad no activan otro proveedor.
 
-DPAPI protege el archivo de origen en reposo. Una vez entregada, la clave es legible por el servicio autorizado y por quien controle Docker. Limitá el acceso al motor y al contenedor, verificá el mecanismo con una clave ficticia y rotá la clave recreando solo el consumidor autorizado. La ruta de entrega queda como diseño para una integración posterior.
+### Entrega de la clave a Docker
+
+`scripts/start-telegram-dev.ps1` descifra la clave DPAPI en el proceso de arranque de Windows y la pasa a Compose como `SOCIAL_HUB_GEMINI_SECRET`. La variable se elimina al terminar las operaciones de Compose. El overlay concede el secreto únicamente al relay, que lee `/run/secrets/gemini_api_key`. El valor queda fuera del entorno del servicio, argumentos, imágenes, archivos `.env`, workflows y logs. Compose 5.7 rechazó un secreto con origen en el entorno con raíz de solo lectura, por lo que solo el overlay Gemini habilita escritura en la raíz del relay. Quien administra el motor Docker puede acceder al secreto del contenedor. Rotá la clave recreando el relay y mantené el archivo DPAPI fuera del repositorio. [Secretos de Compose](https://docs.docker.com/reference/compose-file/secrets/)
+
+### Validación en desarrollo
+
+Usá exclusivamente texto y transcripciones ficticias. El motor exige una línea de texto literal `Gemini: texto ficticio` en cada captura nueva antes de invocar Gemini y la quita del prompt. Esa línea es una declaración del operador sobre toda la captura. El proveedor remoto recibe únicamente texto, transcripciones y contexto editorial seleccionado. Las fotos, sus pies, los audios originales y las rutas de archivos quedan fuera de la solicitud. Elegí el proveedor Ollama explícitamente si necesitás trabajar con material privado.
+
+En el bot de pruebas, enviá `/nuevo`, luego este texto en un solo mensaje, y cerrá con `/listo`. Tras la confirmación de QuasarPunk, probá `/borrador instagram`.
+
+```text
+QuasarPunk: Escribí una publicación sobre cómo leer un pulsador con Arduino y manejar el rebote de contactos.
+Gemini: texto ficticio
+Instrucciones: sin hashtags; sin emojis
+```
+
+La prueba de los tres modos se ejecuta con `tests/gemini-editorial-smoke.cjs` por stdin en el relay de desarrollo y usa almacenamiento efímero en `/dev/shm`. Los workflows de n8n 2.48.6 conservan sus versiones de nodos. SH-03 usa Webhook 2.1 y HTTP Request 4.5 con la credencial interna existente.
 
 ### Límites
 

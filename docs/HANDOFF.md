@@ -1,10 +1,17 @@
 # Traspaso de Social Hub 0.1
 
+## Etapa 5 — Gemini integrado en desarrollo
+
+- El operador confirmó en Telegram la recuperación de recepción y clasificación y autorizó integrar Gemini desde `ec1aab9`. SH-03 usa ahora `gemini-3.5-flash-lite`, prompt 4.0 y perfil QuasarPunk 4 para capturas nuevas. El contrato `DRAFT` conserva los tres modos y registra procedencia, modelo, latencia y tokens disponibles. Ollama queda como alternativa explícita.
+- Se importó y publicó SH-03 en n8n 2.48.6 conservando SH-01/02 publicados. El chequeo diario verificó SH-01 → SH-02 con un fixture rechazado por autorización y SH-03 alcanzó al relay con Header Auth ante un ID ficticio inexistente. El polling real de desarrollo quedó activo y Ollama detenido. La clave DPAPI se entregó como secreto de Compose sin incorporarla al entorno del servicio.
+- Pasaron 71 pruebas de Node.js y el smoke test aislado de n8n 2.48.6. El smoke real de Gemini ejecutó tres fixtures en `/dev/shm`, con texto y transcripciones ficticias. Devolvió seis borradores para Instagram y Facebook, persistencia idempotente y cero advertencias. Resultados por modo en ms y tokens informados: documental 2407 y 1036, generativo 4981 y 1086 con un reintento, mixto 2290 y 1104.
+- Próximo paso: el operador crea una captura ficticia con la línea `Gemini: texto ficticio`, confirma la clasificación y revisa el resultado de `/borrador instagram`. La Etapa 5 sigue abierta hasta esa validación. [Procedimiento y ejemplo](editorial-drafts.md#validación-en-desarrollo)
+
 ## Incidencia de recepción real en desarrollo
 
 - El polling del bot de pruebas estaba activo. El relay reintentaba actualizaciones del chat autorizado y n8n 2.48.6 devolvía 404 porque la ruta interna de SH-01 no estaba registrada. La instancia tenía dos borradores sin publicar: SH-01 y SH-02. La entrega fallaba antes de la captura y el envío de respuestas.
 - Se publicaron los dos borradores existentes con `n8n publish:workflow --id`, primero SH-02 y después SH-01, y se reinició solo n8n de desarrollo. Se conservaron los montajes y la configuración de los workflows. La ruta devolvió 403 sin credencial y `IGNORED` con Header Auth y un chat ficticio ajeno a la lista. [Procedimiento](development-workflow.md#arranque-diario-de-los-entornos)
-- Tras publicar, cesaron los 404 y los reintentos. El almacenamiento mostró un registro real reciente en `CLASSIFIED` con confirmación de envío de Telegram. Se solicitó una sola prueba real al operador, con un mensaje ficticio prefijado por `QuasarPunk:`. La recuperación queda abierta hasta que confirme la respuesta en su chat. Esa confirmación habilita el inicio de la integración de Gemini en SH-03.
+- Tras publicar, cesaron los 404 y los reintentos. El almacenamiento mostró un registro real reciente en `CLASSIFIED` con confirmación de envío de Telegram. El operador confirmó que su prueba real recibió respuesta y clasificación.
 
 ## Rumbo oficial y reactivación del bot de desarrollo
 

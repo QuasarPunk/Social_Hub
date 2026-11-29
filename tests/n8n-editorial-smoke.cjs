@@ -219,10 +219,10 @@ async function main() {
   assert.equal(classifiedOutput.project_id, 'quasarpunk');
   await pollCallbacks({ ...options, dispatchMessage }, AbortSignal.any([firstController.signal, AbortSignal.timeout(30000)]));
   assert.deepEqual(first.offsets, [undefined, 9]);
-  const automatic = classified(1, 'quasarpunk', 3, 'explicit_prefix');
+  const automatic = classified(1, 'quasarpunk', 4, 'explicit_prefix');
   classified(2, 'lamat', 3, 'alias_match');
   classified(3, 'bitacora', 3, 'alias_match');
-  const photo = classified(4, 'quasarpunk', 3, 'explicit_prefix');
+  const photo = classified(4, 'quasarpunk', 4, 'explicit_prefix');
   assert.equal(photo.type, 'photo');
   assert.equal(photo.media_path, '/files/incoming/tg-4.jpg');
   assert.deepEqual(first.files, ['large']);
@@ -255,8 +255,8 @@ async function main() {
     'Proyecto no disponible.', 'Selección inválida.', 'Clasificado en QuasarPunk',
     'Ya clasificado: QuasarPunk', 'Ya clasificado: QuasarPunk',
   ]);
-  assert.deepEqual(classified(1, 'quasarpunk', 3, 'explicit_prefix'), automatic);
-  const manual = classified(5, 'quasarpunk', 3, 'telegram_selection');
+  assert.deepEqual(classified(1, 'quasarpunk', 4, 'explicit_prefix'), automatic);
+  const manual = classified(5, 'quasarpunk', 4, 'telegram_selection');
   assert.deepEqual(Object.keys(manual).sort(), Object.keys(automatic).sort());
   const saved = bytes(5);
   assert.equal((await dispatchMessage(ambiguous)).project_id, 'quasarpunk');

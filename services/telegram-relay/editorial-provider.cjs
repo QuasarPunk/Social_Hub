@@ -3,7 +3,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const editorialCodes = new Set([
   'content_not_classified', 'content_not_found', 'editorial_busy', 'invalid_capture_contract',
   'invalid_content_id', 'invalid_editorial_profile', 'invalid_provider_response', 'no_editorial_facts',
-  'no_supported_platforms', 'provider_quota', 'provider_rejected_input', 'provider_timeout',
+  'no_supported_platforms', 'provider_auth', 'provider_consent_required', 'provider_quota', 'provider_rejected_input', 'provider_timeout',
   'provider_unavailable',
 ]);
 
@@ -62,6 +62,84 @@ function ollamaProvider({ url, model, timeoutMs = 80000, fetchModel = fetch }) {
         }
         throw new EditorialError(timeout.aborted ? 'provider_timeout' : 'provider_unavailable', 503, true);
       }
+    },
+  };
+}
+
+function geminiProvider({ key, model = 'gemini-3.5-flash-lite', timeoutMs = 30000, fetchModel = fetch }) {
+  if (!key || !/^gemini-[a-z0-9.-]+$/.test(model)) throw new Error('invalid_editorial_provider_config');
+  const base = 'https://generativelanguage.googleapis.com/v1beta/models/' + model;
+  const headers = { 'content-type': 'application/json', 'x-goog-api-key': key };
+
+  async function call(url, options, stop) {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    try {
+      const response = await fetchModel(url, { ...options, headers, redirect: 'error',
+        signal: stop ? AbortSignal.any([timeout, stop]) : timeout });
+      if (!response.ok) {
+        if (response.status === 400) {
+          const failure = await response.json().catch(() => null);
+          if (failure?.error?.details?.some?.(detail => detail?.reason === 'API_KEY_INVALID')) {
+            throw new EditorialError('provider_auth', 502);
+          }
+          throw new EditorialError('provider_rejected_input', 502);
+        }
+        if (response.body) await response.body.cancel().catch(() => {});
+        if ([401, 403].includes(response.status)) throw new EditorialError('provider_auth', 502);
+        if (response.status === 429) throw new EditorialError('provider_quota', 429);
+        throw new EditorialError('provider_unavailable', 503, response.status >= 500);
+      }
+      return await response.json();
+    } catch (error) {
+      if (error instanceof EditorialError) throw error;
+      if (error instanceof SyntaxError) throw new EditorialError('invalid_provider_response', 502, true);
+      throw new EditorialError(timeout.aborted ? 'provider_timeout' : 'provider_unavailable', 503, true);
+    }
+  }
+
+  return {
+    name: 'gemini', model,
+    async check() {
+      const info = await call(base);
+      if (!info?.supportedGenerationMethods?.includes('generateContent')) {
+        throw new EditorialError('provider_unavailable', 503);
+      }
+    },
+    async plan({ system, input, schema }, stop) {
+      // Gemini accepts a subset of JSON Schema. The engine still validates all limits.
+      const responseJsonSchema = JSON.parse(JSON.stringify(schema, (field, value) => {
+        if (['uniqueItems', 'minLength', 'maxLength'].includes(field)) return undefined;
+        if (field === 'enum' && value.length === 0) return undefined;
+        return value;
+      }));
+      const response = await call(base + ':generateContent', { method: 'POST', body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema, maxOutputTokens: 4096 },
+      }) }, stop);
+      const candidate = response?.candidates?.[0];
+      if (response?.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
+        throw new EditorialError('provider_rejected_input', 502);
+      }
+      if (candidate?.finishReason !== 'STOP' || !Array.isArray(candidate.content?.parts)) {
+        throw new EditorialError('invalid_provider_response', 502, true);
+      }
+      let plan;
+      try {
+        plan = JSON.parse(candidate.content.parts.filter(part => !part?.thought).map(part => part?.text).join(''));
+      } catch {
+        throw new EditorialError('invalid_provider_response', 502, true);
+      }
+      const version = response.modelVersion;
+      const usage = response.usageMetadata;
+      const tokens = Object.fromEntries(Object.entries({
+        input: usage?.promptTokenCount, output: usage?.candidatesTokenCount,
+        thinking: usage?.thoughtsTokenCount, total: usage?.totalTokenCount,
+      }).filter(([, count]) => Number.isSafeInteger(count) && count >= 0));
+      return { plan, metadata: {
+        model: /^gemini-[a-z0-9.-]+$/.test(version ?? '') ? version : model,
+        ...(Object.keys(tokens).length && { tokens }),
+      } };
     },
   };
 }
@@ -125,12 +203,15 @@ const templateProvider = {
 };
 
 async function editorialPlan(provider, request, validate, stop, wait = delay) {
+  const tokens = {};
   for (let attempt = 1; attempt <= 2; attempt++) {
     const query = attempt === 1 ? request : { ...request, images: [] };
     try {
-      const planned = await provider.plan(query, stop);
+      const response = await provider.plan(query, stop);
+      const { plan: planned, metadata } = provider.name === 'gemini' ? response : { plan: response };
+      for (const [name, count] of Object.entries(metadata?.tokens ?? {})) tokens[name] = (tokens[name] ?? 0) + count;
       const result = validate(planned) ?? planned;
-      return { result, attempted: attempt, imageUsed: query.images.length > 0 };
+      return { result, attempted: attempt, imageUsed: query.images.length > 0, metadata, tokens };
     } catch (error) {
       if (attempt === 2 || !error.retryable || stop?.aborted) throw error;
       await wait(1200, undefined, { signal: stop });
@@ -138,4 +219,4 @@ async function editorialPlan(provider, request, validate, stop, wait = delay) {
   }
 }
 
-module.exports = { EditorialError, ollamaProvider, templateProvider, editorialPlan, sanitizedEditorialFailure };
+module.exports = { EditorialError, geminiProvider, ollamaProvider, templateProvider, editorialPlan, sanitizedEditorialFailure };

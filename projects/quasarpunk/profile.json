@@ -1,7 +1,7 @@
 
 {
   "schema_version": "1.0",
-  "profile_version": 3,
+  "profile_version": 4,
   "project_id": "quasarpunk",
   "name": "QuasarPunk",
   "active": true,
@@ -37,10 +37,10 @@
     "tone": [
       "didáctico",
       "entusiasta",
-      "irreverente",
+      "cercano",
       "inspirador"
     ],
-    "style": "Claro, dinámico y accesible, con rigor técnico.",
+    "style": "Claro, educativo y accesible, con rigor técnico y español rioplatense moderado.",
     "personality": "Curiosa, experimental y con sentido del humor."
   },
   "editorial": {

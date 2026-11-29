@@ -25,6 +25,12 @@ docker compose @main ps
 
 **Entorno de desarrollo** (n8n en `127.0.0.1:5680`, bot de pruebas `Test_Social_Hub_bot`):
 
+Para la Etapa 5, ejecutá desde PowerShell `& scripts/start-telegram-dev.ps1 -Polling` durante la validación autorizada. Por defecto arranca Gemini con la clave DPAPI y detiene Ollama de desarrollo. Elegí `-Provider ollama` para usar el modelo local. Omití `-Polling` para arrancar con recepción real desactivada. Usá `-CheckOnly` para verificar servicios ya iniciados sin recrearlos ni descifrar la clave del host. [Configuración de Gemini](editorial-drafts.md#gemini-en-sh-03)
+
+El protocolo comprueba Docker, n8n y transcriptor, un solo relay local del bot de pruebas, SH-01/02/03 publicados, autenticación y ejecución interna de SH-01 → SH-02 con un chat ficticio ajeno a la lista, y disponibilidad del modelo configurado. El estado autenticado de polling exige un `getUpdates` reciente y el relay comprueba la identidad del bot y la ausencia de webhook o conflicto de consumidor. El chequeo de Gemini consulta metadatos del modelo sin generar contenido. La confirmación humana en Telegram sigue siendo la prueba de cierre.
+
+El arranque manual de la variante anterior con Ollama sigue disponible:
+
 ```powershell
 $dev = @('--env-file','.env.example','-p','social-hub-telegram-dev','-f','compose.telegram-dev.yml','-f','compose.editorial-dev.yml','--profile','multimodal','--profile','editorial-model')
 $env:TELEGRAM_MULTIMODAL = '1'

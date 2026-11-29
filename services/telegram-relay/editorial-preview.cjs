@@ -41,6 +41,11 @@ function startEditorialPreview(message, { capture, editorial, callTelegram, expe
         no_editorial_facts: 'La captura necesita texto, una descripción o voz transcrita para preparar el borrador.',
         no_supported_platforms: 'El perfil no tiene plataformas compatibles habilitadas.',
         provider_quota: 'El proveedor alcanzó su cuota. El registro sigue disponible para reintentar.',
+        provider_auth: 'El proveedor rechazó la credencial. Revisá la configuración de desarrollo.',
+        provider_consent_required: 'Para probar Gemini, creá una captura solo con material ficticio e incluí una línea «Gemini: texto ficticio».',
+        provider_unavailable: 'El proveedor editorial no está disponible. Podés reintentar más tarde.',
+        provider_timeout: 'El proveedor editorial tardó demasiado. Podés reintentar con /borrador.',
+        provider_rejected_input: 'El proveedor editorial rechazó la solicitud. Revisá el material y volvé a intentar.',
       };
       await reply(explanations[failure.code] ?? 'No se pudo preparar el borrador. Podés reintentar con /borrador.');
       return;

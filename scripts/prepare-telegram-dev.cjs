@@ -102,8 +102,10 @@ async function main() {
     process.env.TELEGRAM_POLLING = '0';
     process.env.TELEGRAM_DEV_CALLBACKS = '0';
   }
-  run('docker', [...compose, 'up', '-d', '--build'],
-    'No se pudo iniciar Docker Compose de desarrollo. Revisá el acceso al motor de Docker.');
+  if (!process.argv.includes('--import-only')) {
+    run('docker', [...compose, 'up', '-d', '--build'],
+      'No se pudo iniciar Docker Compose de desarrollo. Revisá el acceso al motor de Docker.');
+  }
 
   for (let attempt = 0; ; attempt++) {
     const health = await fetch('http://127.0.0.1:5680/healthz/readiness', {
