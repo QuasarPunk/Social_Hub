@@ -16,37 +16,19 @@ Después de reiniciar Docker Desktop, comprobá primero `docker compose ls`. El 
 **Entorno principal** (n8n en `127.0.0.1:5678`, bot `YourSocialHub_bot`):
 
 ```powershell
-$main = @('--env-file','.env','-p','social_hub','-f','docker-compose.yml','-f','compose.telegram-main.yml','-f','compose.telegram-multimodal-main.yml','--profile','multimodal')
-docker compose @main config --quiet
-docker compose @main up -d
-docker compose @main ps
+docker compose ls
 (Invoke-WebRequest -Uri 'http://127.0.0.1:5678/healthz' -UseBasicParsing).StatusCode
 ```
 
-Este comando manual corresponde al circuito base de captura. Con Gemini publicado, usá el [arranque y la reversión de producción](editorial-drafts.md#producción-y-reversión) para recrear el relay. Los contenedores existentes conservan su política de reinicio tras reiniciar Docker.
+Los contenedores existentes conservan su política de reinicio. Si necesitás recrear el relay, usá `& scripts/start-telegram-main.ps1` con el [procedimiento de despliegue y reversión](editorial-drafts.md#despliegue-y-reversión-del-puente).
 
 **Entorno de desarrollo** (n8n en `127.0.0.1:5680`, bot de pruebas `Test_Social_Hub_bot`):
 
-Para la Etapa 5, ejecutá desde PowerShell `& scripts/start-telegram-dev.ps1 -Polling` durante la validación autorizada. Por defecto arranca Gemini con la clave DPAPI y detiene Ollama de desarrollo. Elegí `-Provider ollama` para usar el modelo local. Omití `-Polling` para arrancar con recepción real desactivada. Usá `-CheckOnly` para verificar servicios ya iniciados sin recrearlos ni descifrar la clave del host. [Configuración de Gemini](editorial-drafts.md#gemini-en-sh-03)
+Ejecutá desde PowerShell `& scripts/start-telegram-dev.ps1 -Polling` durante la validación autorizada. Arranca el Editorial Bridge con perfiles locales y la clave DPAPI. Omití `-Polling` para arrancar con recepción real desactivada. Usá `-CheckOnly` para verificar servicios ya iniciados sin recrearlos ni descifrar la clave del host. [Configuración de Gemini](editorial-drafts.md#editorial-bridge)
 
 El protocolo comprueba Docker, n8n y transcriptor, un solo relay local del bot de pruebas, SH-01/02/03 publicados, autenticación y ejecución interna de SH-01 → SH-02 con un chat ficticio ajeno a la lista, y disponibilidad del modelo configurado. El estado autenticado de polling exige un `getUpdates` reciente y el relay comprueba la identidad del bot y la ausencia de webhook o conflicto de consumidor. El chequeo de Gemini consulta metadatos del modelo sin generar contenido. La confirmación humana en Telegram sigue siendo la prueba de cierre.
 
-El arranque manual de la variante anterior con Ollama sigue disponible:
-
-```powershell
-$dev = @('--env-file','.env.example','-p','social-hub-telegram-dev','-f','compose.telegram-dev.yml','-f','compose.editorial-dev.yml','--profile','multimodal','--profile','editorial-model')
-$env:TELEGRAM_MULTIMODAL = '1'
-$env:TELEGRAM_POLLING = '0'
-docker compose @dev config --quiet
-docker compose @dev up -d --no-deps n8n ollama transcriber telegram-relay
-docker compose @dev ps
-docker compose @dev exec -T ollama ollama list
-docker compose @dev exec -T telegram-relay node -e "fetch('http://transcriber:8090/health').then(r => console.log('transcriber', r.status))"
-Start-Sleep -Seconds 15
-(Invoke-WebRequest -Uri 'http://127.0.0.1:5680/healthz' -UseBasicParsing).StatusCode
-```
-
-Usá `TELEGRAM_POLLING=1` solo durante una prueba real autorizada y recreá el relay con `0` al terminar. Los modelos y los registros viven en volúmenes con nombre; el comando anterior no descarga modelos ni modifica los originales. Para iniciar solo la infraestructura sin Ollama, quitá `--profile editorial-model` y el servicio `ollama` de la lista.
+Limitá el polling de desarrollo a pruebas autorizadas. Al terminar, reiniciá el relay con el lanzador sin `-Polling`. Los registros y borradores se conservan en sus volúmenes.
 
 Antes de habilitar el polling, verificá que SH-02 y SH-01 estén publicados en n8n de desarrollo. Desde el relay, un POST sin credencial a `TELEGRAM_WORKFLOW_URL` debe devolver 403. Un 404 junto con `unknown webhook` en los logs señala que la entrada interna de SH-01 no está registrada. En ese caso, identificá los borradores integrados existentes, publicá SH-02 y luego SH-01, y reiniciá solo n8n de desarrollo si usaste la CLI. Confirmá que una solicitud autenticada con un chat ficticio ajeno a la lista devuelve `IGNORED`. Cerrá la recuperación con una respuesta del bot observada por el operador.
 

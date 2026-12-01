@@ -1,18 +1,7 @@
 services:
   telegram-relay:
-    environment:
-      EDITORIAL_ENABLED: "1"
-      EDITORIAL_PROVIDER: "${EDITORIAL_PROVIDER:-ollama}"
-      EDITORIAL_MODEL: "${EDITORIAL_MODEL:-llama3.2:3b}"
-      EDITORIAL_OLLAMA_URL: "http://ollama:11434"
-      EDITORIAL_VISION: "0"
     volumes:
       - editorial_drafts:/data/drafts
-  ollama:
-    extends:
-      file: compose.editorial-dev.yml
-      service: ollama
 
 volumes:
   editorial_drafts:
-  editorial_models:

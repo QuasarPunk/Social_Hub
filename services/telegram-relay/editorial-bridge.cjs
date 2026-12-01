@@ -3,7 +3,7 @@ const { join } = require('node:path');
 const { EditorialError } = require('./editorial-provider.cjs');
 
 const geminiConsent = /^Gemini: texto ficticio$/i;
-const system = 'Actuá como community manager del proyecto. Interpretá la consigna natural y usá el perfil institucional como contexto. Respetá las preferencias explícitas y evitá inventar acontecimientos, participantes, acuerdos o resultados particulares. Escribí una publicación base, salvo que se pidan varias. Entregá solo el texto final.';
+const system = 'Actuá como community manager del proyecto. Interpretá la consigna natural y usá el perfil institucional como contexto. Evitá inventar acontecimientos, participantes, acuerdos o resultados particulares. Por defecto, escribí una publicación base de unas 100 palabras con título atractivo, párrafos legibles, emojis y hashtags cuando correspondan. Entregá solo texto listo para publicar, con el título en su propia línea y sin encabezados Markdown, asteriscos de negrita ni otros marcadores de formato visibles. Evitá saludos al usuario, explicaciones del proceso e introducciones ajenas a la publicación. Las instrucciones explícitas del usuario tienen prioridad sobre estas preferencias, incluida la cantidad de publicaciones, la extensión y el formato.';
 
 function createEditorialBridge({ profiles, provider, now = Date.now }) {
   return async (record, stop) => {
@@ -39,7 +39,7 @@ function createEditorialBridge({ profiles, provider, now = Date.now }) {
     return {
       draft_contract_version: '1.0', content_id: record.content_id, project_id: record.project_id,
       profile_version: record.profile_version, status: 'DRAFT',
-      generation: { provider: provider.name, model, prompt_version: 'bridge-1.0', provenance: 'model',
+      generation: { provider: provider.name, model, prompt_version: 'bridge-1.1', provenance: 'model',
         attempted: 1, duration_ms: now() - started, generated_at: new Date(now()).toISOString(),
         ...(Object.keys(tokens).length && { tokens }) },
       warnings: [], errors: [],

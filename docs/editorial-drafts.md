@@ -1,19 +1,31 @@
 # Etapa 5 · SH-03 y borradores editoriales
 
-## Editorial Bridge de Social Hub Alt
+## Editorial Bridge
 
-En `dev/social-hub-alt`, el overlay `compose.editorial-alt-dev.yml` habilita el puente solo en desarrollo. El relay reutiliza la captura, la clasificación, la autorización por captura, la conexión Gemini con DPAPI y la persistencia atómica. Busca `lamat.md` o `quasarpunk.md` por ID de proyecto en el montaje de solo lectura desde `%LOCALAPPDATA%/SocialHub/alt-editorial-profiles/`. Los originales y los Markdown sintetizados son archivos locales fuera de Git. El perfil de Lamat proviene de la prueba B y el perfil de QuasarPunk se sintetizó con Gemini a partir de secciones institucionales aptas para difusión.
+El overlay `compose.editorial-bridge.yml` habilita la única arquitectura editorial activa en desarrollo y producción. El relay reutiliza la captura, la clasificación, la autorización por captura, la conexión Gemini con DPAPI y la persistencia atómica. Busca `lamat.md` o `quasarpunk.md` por ID de proyecto en el montaje de solo lectura desde `%LOCALAPPDATA%/SocialHub/alt-editorial-profiles/`. Los originales y los Markdown sintetizados son archivos locales fuera de Git. El perfil de Lamat proviene de la prueba B y el perfil de QuasarPunk se sintetizó con Gemini a partir de secciones institucionales aptas para difusión.
 
 Desde la raíz del repositorio, construí solo la imagen de desarrollo y habilitá el puente para una prueba real autorizada:
 
 ```powershell
 docker compose --env-file .env.example -p social-hub-telegram-dev -f compose.telegram-dev.yml build telegram-relay
-& scripts/start-telegram-dev.ps1 -Bridge -Polling
+& scripts/start-telegram-dev.ps1 -Polling
 ```
 
 En `@Test_Social_Hub_bot`, enviá `/nuevo`, una consigna ficticia con el nombre del proyecto y la línea separada `Gemini: texto ficticio`, luego `/listo` y, tras la clasificación, `/borrador`. Podés agregar una nota de voz ficticia a la captura. El puente usa el texto original y la transcripción, elimina únicamente la línea de autorización y envía el Markdown como contexto. Solo salen datos textuales. El modelo recibe un prompt breve, sin esquema JSON ni parámetros de longitud editoriales. El texto devuelto se conserva íntegro y Telegram lo divide solo si excede el límite por mensaje.
 
-El volumen `editorial_alt_drafts` separa los lotes del puente de los anteriores. Cada captura guarda un elemento `base` con todo el texto del modelo, incluso si la consigna pidió varias piezas. Se conservan procedencia, latencia y tokens disponibles. Repetir `/borrador` devuelve el lote guardado. Para probar otra consigna, creá una captura nueva. La revisión y corrección humana y la distribución multicanal son pasos futuros. Volvé al motor anterior arrancando sin `-Bridge`. Los workflows de n8n conservan sus exportaciones y versiones.
+El prompt `bridge-1.1` pide unas 100 palabras por defecto, un título atractivo, párrafos legibles, emojis y hashtags cuando corresponda y texto publicable sin marcadores visibles ni saludos al usuario. Las instrucciones explícitas tienen prioridad. El relay conserva la salida exacta.
+
+El volumen `editorial_alt_drafts` separa los lotes del puente de los anteriores. Cada captura guarda un elemento `base` con todo el texto del modelo, incluso si la consigna pidió varias piezas. Se conservan procedencia, latencia y tokens disponibles. Repetir `/borrador` devuelve el lote guardado. Para probar otra consigna, creá una captura nueva. Review Hub y la distribución multicanal son pasos futuros. Los workflows de n8n conservan sus exportaciones y versiones.
+
+### Despliegue y reversión del puente
+
+Construí la imagen del relay del proyecto `social_hub` desde `main` y preservá la imagen activa con una etiqueta local de reversión. Ejecutá `& scripts/start-telegram-main.ps1` como el usuario de Windows que guardó la clave DPAPI y los perfiles. El lanzador recrea únicamente el relay. Verificá polling, autenticación, acceso a los dos perfiles y disponibilidad de Gemini. La prueba del operador usa `@YourSocialHub_bot` con el mismo flujo que desarrollo.
+
+Si falla el despliegue, recreá solo `telegram-relay` con los tres Compose base de producción y el perfil `multimodal`, conservando `TELEGRAM_EXPECTED_BOT=YourSocialHub_bot`, `TELEGRAM_MULTIMODAL=1` y `TELEGRAM_POLLING=1`. Eso recupera captura y clasificación. Si también necesitás volver a la imagen anterior, etiquetá el respaldo como `social_hub-telegram-relay:latest` antes de recrear. Conservá ambos volúmenes de borradores. La sección de [respaldos históricos](#producción-y-reversión) explica cómo verificar los archivos y recuperar SQLite si hiciera falta.
+
+## Registro histórico del motor anterior
+
+Las secciones siguientes documentan la implementación y las pruebas anteriores al Editorial Bridge.
 
 ## Elección del proveedor
 

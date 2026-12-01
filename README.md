@@ -2,7 +2,7 @@
 
 **Sistema inteligente y autohospedado de gestión de contenidos para redes sociales**
 
-> **Estado:** Social Hub 0.1 en desarrollo · Etapas 1 a 4 completadas · Etapa 5 en evaluación editorial
+> **Estado:** Social Hub 0.1 · Editorial Bridge aprobado · Review Hub pendiente
 
 ## ¿Qué es Social Hub?
 
@@ -156,7 +156,7 @@ La instalación principal usa el Telegram Relay como único receptor y SH-01 com
 | **2. Telegram** | Conexión del bot con la infraestructura | **Completada** |
 | **3. Recepción** | Captura y almacenamiento de texto, imágenes y audio | **Completada** |
 | **4. Clasificación** | Identificación del proyecto y perfil editorial | **Completada** |
-| **5. IA** | Generación de publicaciones y borradores | **En desarrollo** |
+| **5. IA** | Generación de borradores con Editorial Bridge | **Calidad aprobada** |
 | **6. Aprobación** | Aprobar, corregir o descartar desde Telegram | Pendiente |
 | **7. Validación** | Pruebas integrales, manejo de errores y documentación | Pendiente |
 
@@ -197,7 +197,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Social Hub Alt está disponible en la rama de desarrollo con perfiles Markdown sintetizados, Gemini API Free y borradores base en Telegram. La Etapa 5 espera la validación humana del puente. [Configuración y prueba](docs/editorial-drafts.md#editorial-bridge-de-social-hub-alt)
+Social Hub es un orquestador de IA y redes sociales. El Editorial Bridge usa perfiles Markdown sintetizados, Gemini API Free y una publicación base reutilizable en múltiples plataformas. Los perfiles actuales son referencias de 0.1. En el futuro, la IA generará perfiles editables a partir de información manual y documentos del usuario. Review Hub permitirá editar, regenerar, aprobar o descartar antes de distribuir. El trabajo continúa directamente en `main` con cambios incrementales y verificados. [Configuración y prueba](docs/editorial-drafts.md#editorial-bridge)
 
 ### Etapa 5.1 — Calidad editorial
 
@@ -306,4 +306,4 @@ La validación real con prompt 2.1 reprodujo la instrucción del usuario como te
 
 ---
 
-**Estado actual:** SH-01, SH-02 y SH-03 están integrados en `main`; la recepción, el almacenamiento, la clasificación y los borradores editoriales quedaron validados en desarrollo. SH-03 no está desplegado en producción. La corrección v3 de la Etapa 5.1 está verificada de forma aislada en `dev/editorial-quality` y espera validación real y aprobación humana; la Etapa 6 sigue pendiente.
+**Estado actual:** la calidad editorial del puente quedó aprobada con pruebas reales de Lamat y QuasarPunk en Telegram. Review Hub sigue pendiente.

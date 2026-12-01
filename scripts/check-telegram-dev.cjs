@@ -40,12 +40,12 @@ async function main() {
   console.log(process.env.TELEGRAM_POLLING === '1' ? 'Polling efectivo confirmado' : 'Polling deshabilitado');
   if (!(await probe('http://transcriber:8090/health')).ok) throw Error('transcriber_not_ready');
   if (process.env.EDITORIAL_PROVIDER === 'gemini') {
+    const profiles = process.env.EDITORIAL_MARKDOWN_DIR;
+    if (!profiles || !['lamat', 'quasarpunk'].every(id => {
+      try { return readFileSync(profiles + '/' + id + '.md', 'utf8').trim(); } catch { return false; }
+    })) throw Error('editorial_markdown_missing');
     await geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL }).check();
-  } else if (process.env.EDITORIAL_PROVIDER === 'ollama') {
-    const url = new URL('/api/tags', process.env.EDITORIAL_OLLAMA_URL);
-    const { models } = await (await probe(url)).json();
-    if (!models?.some(item => item.name === process.env.EDITORIAL_MODEL)) throw Error('ollama_model_unavailable');
-  }
+  } else throw Error('editorial_bridge_disabled');
   console.log('n8n, SH-01/02/03, transcriptor y proveedor editorial verificados');
 }
 

@@ -248,25 +248,13 @@ if (require.main === module) {
     const intake = workflowUrl && (options.capture?.ingest ?? createIntake({ ...options, fetchPhoto: fetchMedia }));
     if (process.env.EDITORIAL_ENABLED === '1') {
       const { createEditorialEngine } = require('./editorial-drafts.cjs');
-      const { geminiProvider, ollamaProvider, templateProvider } = require('./editorial-provider.cjs');
-      const kind = process.env.EDITORIAL_PROVIDER ?? 'ollama';
+      const { geminiProvider } = require('./editorial-provider.cjs');
       const bridgeProfiles = process.env.EDITORIAL_MARKDOWN_DIR;
-      if (!['gemini', 'ollama', 'template'].includes(kind)) throw new Error('invalid_editorial_provider');
-      const providers = {
-        gemini: () => geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL }),
-        ollama: () => ollamaProvider({
-          url: process.env.EDITORIAL_OLLAMA_URL ?? 'http://ollama:11434',
-          model: process.env.EDITORIAL_MODEL ?? 'llama3.2:3b',
-        }),
-        template: () => templateProvider,
-      };
-      if (bridgeProfiles && kind !== 'gemini') throw new Error('invalid_editorial_provider');
-      const provider = providers[kind]();
-      const bridge = bridgeProfiles && require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles, provider });
+      if (!bridgeProfiles || process.env.EDITORIAL_PROVIDER !== 'gemini') throw new Error('invalid_editorial_provider');
+      const provider = geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL });
+      const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles, provider });
       options.editorial = createEditorialEngine({
-        records: options.records, incoming: options.incoming, drafts: bridge ? '/data/alt-drafts' : '/data/drafts',
-        provider, bridge,
-        vision: kind === 'ollama' && process.env.EDITORIAL_VISION === '1',
+        records: options.records, drafts: '/data/alt-drafts', bridge,
       });
     }
     let lastPoll;

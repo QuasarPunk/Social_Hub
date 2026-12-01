@@ -27,7 +27,8 @@ test('el puente envía perfil y consigna íntegros, con transcripción, y guarda
     requests++;
     const payload = JSON.parse(options.body);
     assert.equal(payload.generationConfig, undefined);
-    assert.match(payload.systemInstruction.parts[0].text, /publicación base, salvo que se pidan varias/);
+    assert.match(payload.systemInstruction.parts[0].text, /publicación base de unas 100 palabras/);
+    assert.match(payload.systemInstruction.parts[0].text, /instrucciones explícitas del usuario tienen prioridad/);
     assert.deepEqual(payload.contents[0].parts.map(p => p.text), [profile, original, 'Transcripción:\n' + transcription]);
     return Response.json({
       candidates: [{ finishReason: 'STOP', content: { parts: [{ text: generated }] } }],

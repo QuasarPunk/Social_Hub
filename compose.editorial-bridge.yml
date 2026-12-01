@@ -1,6 +1,7 @@
 services:
   telegram-relay:
     environment:
+      EDITORIAL_ENABLED: "1"
       EDITORIAL_MARKDOWN_DIR: /editorial-markdown
     volumes:
       - type: bind

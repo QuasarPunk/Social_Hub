@@ -10,7 +10,6 @@ const compose = ['compose', '--env-file', '.env.example', '-p',
 const editorial = process.argv.includes('--editorial');
 if (editorial) {
   compose.push('-f', 'compose.editorial-dev.yml');
-  if (process.env.EDITORIAL_PROVIDER !== 'template') compose.push('--profile', 'editorial-model');
 }
 
 function run(command, args, message, input) {
@@ -102,7 +101,7 @@ async function main() {
     process.env.TELEGRAM_POLLING = '0';
     process.env.TELEGRAM_DEV_CALLBACKS = '0';
   }
-  if (!process.argv.includes('--import-only')) {
+  if (!editorial && !process.argv.includes('--import-only')) {
     run('docker', [...compose, 'up', '-d', '--build'],
       'No se pudo iniciar Docker Compose de desarrollo. Revisá el acceso al motor de Docker.');
   }

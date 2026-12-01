@@ -1,12 +1,20 @@
 # Traspaso de Social Hub 0.1
 
-## Editorial Bridge operativo en desarrollo
+## Editorial Bridge oficial en producción
+
+- El operador aprobó la calidad editorial con pruebas reales de Ecoaldea Lamat y QuasarPunk en Telegram. `dev/social-hub-alt` se integró en `main`. El desarrollo sigue directamente en `main` con commits incrementales y verificados.
+- El bridge es la única ruta editorial que inicia el relay. Producción y desarrollo comparten el overlay de perfiles Markdown locales en solo lectura y la clave Gemini por DPAPI. El prompt `bridge-1.1` pide una publicación base publicable de unas 100 palabras, con título y párrafos legibles, y respeta primero las instrucciones explícitas. La salida de Gemini se conserva íntegra.
+- Se reconstruyeron las imágenes y se recreó el relay oficial con `scripts/start-telegram-main.ps1`. Se verificó un único receptor, polling efectivo, autenticación interna, transcriptor, acceso a ambos perfiles y Gemini. Los dos borradores previos conservaron el SHA-256 agregado. La imagen de reversión conserva la etiqueta local `social-hub-main-relay:pre-editorial-bridge`. Los workflows de n8n 2.48.6 se conservaron publicados.
+- Pasaron 73 pruebas de Node.js y el smoke test aislado de n8n. Un fixture local de Lamat procesado con Gemini desde el relay oficial generó `DRAFT`, una copia base de 103 palabras, sin encabezados Markdown ni asteriscos de negrita, en 1596 ms y con 1687 tokens. La prueba usó almacenamiento efímero. [Despliegue y reversión](editorial-drafts.md#despliegue-y-reversión-del-puente)
+- Próxima etapa prevista: Review Hub para editar, regenerar, aprobar o descartar borradores antes de distribuir. Esperá autorización explícita para empezarla.
+
+## Registro histórico del Editorial Bridge en desarrollo
 
 - El operador eligió B. En `dev/social-hub-alt`, basado en `main` e incorporando `docs/editorial-quality-review`, el puente usa texto original y transcripciones de la captura clasificada, un Markdown por proyecto y `gemini-3.5-flash-lite`. La captura y el catálogo JSON siguen a cargo de la identificación. El puente envía solo texto con autorización por captura y conserva íntegra la salida, incluida la separación en párrafos, emojis y hashtags.
 - Los perfiles locales se montan en solo lectura desde `%LOCALAPPDATA%/SocialHub/alt-editorial-profiles`. `lamat.md` es la síntesis B (6007 bytes). `quasarpunk.md` se sintetizó una vez con Gemini a partir de secciones aptas para difusión (7984 bytes, 3037 tokens de entrada y 1736 de salida). Originales, perfiles y respuestas de prueba permanecen fuera de Git.
-- El bridge guarda un borrador base por captura en `editorial_alt_drafts`, incluso si el texto contiene varias publicaciones solicitadas. `/borrador` devuelve la copia persistida y la divide solo para el transporte por Telegram. La distribución a múltiples destinos y la revisión humana son pasos posteriores. Los workflows de n8n 2.48.6 conservan sus exportaciones. El motor anterior sigue disponible arrancando sin `-Bridge`.
+- El prototipo guardaba un borrador base por captura en `editorial_alt_drafts`, incluso si el texto contenía varias publicaciones solicitadas. `/borrador` devolvía la copia persistida y la dividía solo para el transporte por Telegram. Los workflows de n8n 2.48.6 conservaron sus exportaciones.
 - Pasaron 73 pruebas de Node.js y el smoke aislado de SH-01/02/03 con n8n 2.48.6. El arranque `scripts/start-telegram-dev.ps1 -Bridge -Polling` verificó polling y conexión Gemini. Un fixture ficticio de QuasarPunk ejecutado en almacenamiento efímero con Gemini real y Telegram simulado persistió `DRAFT` y entregó la copia exacta en 2510 ms con 2031 tokens.
-- Próximo paso: el operador prueba una captura ficticia de Lamat y otra de QuasarPunk con `/nuevo`, la consigna con la línea `Gemini: texto ficticio`, `/listo` y `/borrador`. Esperá su aprobación de calidad antes de integrar en `main`. [Configuración y reversión](editorial-drafts.md#editorial-bridge-de-social-hub-alt)
+- El operador probó Lamat y QuasarPunk y aprobó la calidad. [Configuración y reversión](editorial-drafts.md#editorial-bridge)
 
 ## Social Hub Alt — Validación breve de arquitectura
 
