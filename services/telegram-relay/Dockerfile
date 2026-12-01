@@ -1,7 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY server.cjs callbacks.cjs editorial.cjs intake.cjs capture.cjs editorial-drafts.cjs editorial-provider.cjs editorial-preview.cjs ./
+COPY server.cjs callbacks.cjs editorial.cjs intake.cjs capture.cjs editorial-drafts.cjs editorial-provider.cjs editorial-preview.cjs editorial-bridge.cjs ./
 COPY editorial-prompts ./editorial-prompts
-RUN mkdir -p /data/records /data/incoming /data/sessions /data/drafts && chown node:node /data/records /data/incoming /data/sessions /data/drafts
+RUN mkdir -p /data/records /data/incoming /data/sessions /data/drafts /data/alt-drafts && chown node:node /data/records /data/incoming /data/sessions /data/drafts /data/alt-drafts
 USER node
 CMD ["node", "server.cjs"]

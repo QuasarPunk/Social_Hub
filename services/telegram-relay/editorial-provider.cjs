@@ -4,7 +4,7 @@ const editorialCodes = new Set([
   'content_not_classified', 'content_not_found', 'editorial_busy', 'invalid_capture_contract',
   'invalid_content_id', 'invalid_editorial_profile', 'invalid_provider_response', 'no_editorial_facts',
   'no_supported_platforms', 'provider_auth', 'provider_consent_required', 'provider_quota', 'provider_rejected_input', 'provider_timeout',
-  'provider_unavailable',
+  'provider_unavailable', 'editorial_markdown_missing',
 ]);
 
 function sanitizedEditorialFailure(error) {
@@ -99,6 +99,19 @@ function geminiProvider({ key, model = 'gemini-3.5-flash-lite', timeoutMs = 3000
 
   return {
     name: 'gemini', model,
+    async write({ system, profile, material }, stop) {
+      const response = await call(base + ':generateContent', { method: 'POST', body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: profile }, ...material.map(text => ({ text }))] }],
+      }) }, stop);
+      const candidate = response?.candidates?.[0];
+      if (response?.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
+        throw new EditorialError('provider_rejected_input', 502);
+      }
+      const text = candidate?.content?.parts?.filter(part => !part?.thought).map(part => part?.text).join('');
+      if (candidate?.finishReason !== 'STOP' || !text?.trim()) throw new EditorialError('invalid_provider_response', 502);
+      return { text, model: response.modelVersion ?? model, tokens: geminiTokens(response.usageMetadata) };
+    },
     async check() {
       const info = await call(base);
       if (!info?.supportedGenerationMethods?.includes('generateContent')) {
@@ -131,17 +144,20 @@ function geminiProvider({ key, model = 'gemini-3.5-flash-lite', timeoutMs = 3000
         throw new EditorialError('invalid_provider_response', 502, true);
       }
       const version = response.modelVersion;
-      const usage = response.usageMetadata;
-      const tokens = Object.fromEntries(Object.entries({
-        input: usage?.promptTokenCount, output: usage?.candidatesTokenCount,
-        thinking: usage?.thoughtsTokenCount, total: usage?.totalTokenCount,
-      }).filter(([, count]) => Number.isSafeInteger(count) && count >= 0));
+      const tokens = geminiTokens(response.usageMetadata);
       return { plan, metadata: {
         model: /^gemini-[a-z0-9.-]+$/.test(version ?? '') ? version : model,
         ...(Object.keys(tokens).length && { tokens }),
       } };
     },
   };
+}
+
+function geminiTokens(usage) {
+  return Object.fromEntries(Object.entries({
+    input: usage?.promptTokenCount, output: usage?.candidatesTokenCount,
+    thinking: usage?.thoughtsTokenCount, total: usage?.totalTokenCount,
+  }).filter(([, count]) => Number.isSafeInteger(count) && count >= 0));
 }
 
 function lowerFirst(value) {

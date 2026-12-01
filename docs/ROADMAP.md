@@ -4,9 +4,9 @@
 
 Social Hub es un orquestador de IA y redes sociales. Se ocupa de la recepción multimodal, la identificación del proyecto, la gestión del conocimiento institucional, la comunicación con proveedores de IA, la aprobación humana y la distribución multicanal. La IA interpreta las instrucciones y se ocupa de la creatividad editorial.
 
-La primera validación compara un puente directo con contexto completo, un perfil Markdown sintetizado y, si la cuenta lo permite, recuperación documental con File Search. Las intervenciones sobre SH-03 quedan suspendidas mientras el operador evalúa los resultados. [Validación de arquitectura](HANDOFF.md#social-hub-alt--validación-breve-de-arquitectura)
+El operador eligió un puente directo con perfiles Markdown sintetizados para Social Hub Alt 0.1. El flujo es captura, identificación del proyecto, perfil Markdown, Gemini y borrador en Telegram. Por defecto se genera una publicación base para distribuir después a múltiples destinos. El usuario puede solicitar varias. La revisión humana permite corregir o editar el texto antes de distribuirlo. [Editorial Bridge](editorial-drafts.md#editorial-bridge-de-social-hub-alt)
 
-La futura aplicación de escritorio permitirá crear perfiles a partir de información manual y documentos de distintos formatos. Una IA podrá sintetizarlos en un Markdown editable y versionado, sujeto a aprobación del usuario. Rigen Free First, Product First, Agent Agnostic y mínima complejidad técnica.
+Los perfiles actuales son materiales de referencia del prototipo. La futura aplicación de escritorio permitirá aportar información manual, documentos de distintos formatos y ejemplos de publicaciones. Una IA podrá sintetizarlos en un Markdown editable, reutilizable y versionado, sujeto a aprobación del usuario. Rigen Free First, Product First, Agent Agnostic y mínima complejidad técnica.
 
 ## Principios de desarrollo
 

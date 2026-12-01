@@ -2,6 +2,17 @@ const { sanitizedEditorialFailure } = require('./editorial-provider.cjs');
 
 const pending = new Set();
 
+function telegramChunks(text) {
+  const chunks = [];
+  while (text.length > 4096) {
+    let end = text.lastIndexOf('\n', 4095) + 1;
+    if (end < 2048) end = /[\uD800-\uDBFF]/.test(text[4095]) ? 4095 : 4096;
+    chunks.push(text.slice(0, end));
+    text = text.slice(end);
+  }
+  return [...chunks, text];
+}
+
 function startEditorialPreview(message, { capture, editorial, callTelegram, expectedBot, log }, stop) {
   const command = typeof message.text === 'string'
     && message.text.match(/^\/borrador(?:@([A-Za-z0-9_]+))?(?:\s+(\S+))?\s*$/i);
@@ -46,8 +57,13 @@ function startEditorialPreview(message, { capture, editorial, callTelegram, expe
         provider_unavailable: 'El proveedor editorial no está disponible. Podés reintentar más tarde.',
         provider_timeout: 'El proveedor editorial tardó demasiado. Podés reintentar con /borrador.',
         provider_rejected_input: 'El proveedor editorial rechazó la solicitud. Revisá el material y volvé a intentar.',
+        editorial_markdown_missing: 'Este proyecto todavía no tiene un perfil editorial Markdown configurado.',
       };
       await reply(explanations[failure.code] ?? 'No se pudo preparar el borrador. Podés reintentar con /borrador.');
+      return;
+    }
+    if (result.drafts[0]?.platform === 'base') {
+      for (const chunk of telegramChunks(result.drafts[0].text)) await reply(chunk);
       return;
     }
     const draft = platform ? result.drafts.find(item => item.platform === platform) : result.drafts[0];
@@ -57,4 +73,4 @@ function startEditorialPreview(message, { capture, editorial, callTelegram, expe
   return true;
 }
 
-module.exports = { startEditorialPreview };
+module.exports = { startEditorialPreview, telegramChunks };

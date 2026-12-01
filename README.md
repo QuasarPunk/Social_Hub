@@ -197,7 +197,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Gemini API Free con `gemini-3.5-flash-lite` es el proveedor principal de SH-03 y el flujo funciona en producción. Ollama queda como alternativa local explícita. La Etapa 5 sigue abierta y los cambios en SH-03 están suspendidos mientras se valida Social Hub Alt, un puente directo entre Telegram y Gemini. [Dirección de producto](docs/ROADMAP.md#social-hub-alt--dirección-de-producto)
+Social Hub Alt está disponible en la rama de desarrollo con perfiles Markdown sintetizados, Gemini API Free y borradores base en Telegram. La Etapa 5 espera la validación humana del puente. [Configuración y prueba](docs/editorial-drafts.md#editorial-bridge-de-social-hub-alt)
 
 ### Etapa 5.1 — Calidad editorial
 

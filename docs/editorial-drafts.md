@@ -1,5 +1,20 @@
 # Etapa 5 · SH-03 y borradores editoriales
 
+## Editorial Bridge de Social Hub Alt
+
+En `dev/social-hub-alt`, el overlay `compose.editorial-alt-dev.yml` habilita el puente solo en desarrollo. El relay reutiliza la captura, la clasificación, la autorización por captura, la conexión Gemini con DPAPI y la persistencia atómica. Busca `lamat.md` o `quasarpunk.md` por ID de proyecto en el montaje de solo lectura desde `%LOCALAPPDATA%/SocialHub/alt-editorial-profiles/`. Los originales y los Markdown sintetizados son archivos locales fuera de Git. El perfil de Lamat proviene de la prueba B y el perfil de QuasarPunk se sintetizó con Gemini a partir de secciones institucionales aptas para difusión.
+
+Desde la raíz del repositorio, construí solo la imagen de desarrollo y habilitá el puente para una prueba real autorizada:
+
+```powershell
+docker compose --env-file .env.example -p social-hub-telegram-dev -f compose.telegram-dev.yml build telegram-relay
+& scripts/start-telegram-dev.ps1 -Bridge -Polling
+```
+
+En `@Test_Social_Hub_bot`, enviá `/nuevo`, una consigna ficticia con el nombre del proyecto y la línea separada `Gemini: texto ficticio`, luego `/listo` y, tras la clasificación, `/borrador`. Podés agregar una nota de voz ficticia a la captura. El puente usa el texto original y la transcripción, elimina únicamente la línea de autorización y envía el Markdown como contexto. Solo salen datos textuales. El modelo recibe un prompt breve, sin esquema JSON ni parámetros de longitud editoriales. El texto devuelto se conserva íntegro y Telegram lo divide solo si excede el límite por mensaje.
+
+El volumen `editorial_alt_drafts` separa los lotes del puente de los anteriores. Cada captura guarda un elemento `base` con todo el texto del modelo, incluso si la consigna pidió varias piezas. Se conservan procedencia, latencia y tokens disponibles. Repetir `/borrador` devuelve el lote guardado. Para probar otra consigna, creá una captura nueva. La revisión y corrección humana y la distribución multicanal son pasos futuros. Volvé al motor anterior arrancando sin `-Bridge`. Los workflows de n8n conservan sus exportaciones y versiones.
+
 ## Elección del proveedor
 
 | Alternativa | Acceso y condiciones | Decisión |

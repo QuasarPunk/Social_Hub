@@ -1,5 +1,13 @@
 # Traspaso de Social Hub 0.1
 
+## Editorial Bridge operativo en desarrollo
+
+- El operador eligió B. En `dev/social-hub-alt`, basado en `main` e incorporando `docs/editorial-quality-review`, el puente usa texto original y transcripciones de la captura clasificada, un Markdown por proyecto y `gemini-3.5-flash-lite`. La captura y el catálogo JSON siguen a cargo de la identificación. El puente envía solo texto con autorización por captura y conserva íntegra la salida, incluida la separación en párrafos, emojis y hashtags.
+- Los perfiles locales se montan en solo lectura desde `%LOCALAPPDATA%/SocialHub/alt-editorial-profiles`. `lamat.md` es la síntesis B (6007 bytes). `quasarpunk.md` se sintetizó una vez con Gemini a partir de secciones aptas para difusión (7984 bytes, 3037 tokens de entrada y 1736 de salida). Originales, perfiles y respuestas de prueba permanecen fuera de Git.
+- El bridge guarda un borrador base por captura en `editorial_alt_drafts`, incluso si el texto contiene varias publicaciones solicitadas. `/borrador` devuelve la copia persistida y la divide solo para el transporte por Telegram. La distribución a múltiples destinos y la revisión humana son pasos posteriores. Los workflows de n8n 2.48.6 conservan sus exportaciones. El motor anterior sigue disponible arrancando sin `-Bridge`.
+- Pasaron 73 pruebas de Node.js y el smoke aislado de SH-01/02/03 con n8n 2.48.6. El arranque `scripts/start-telegram-dev.ps1 -Bridge -Polling` verificó polling y conexión Gemini. Un fixture ficticio de QuasarPunk ejecutado en almacenamiento efímero con Gemini real y Telegram simulado persistió `DRAFT` y entregó la copia exacta en 2510 ms con 2031 tokens.
+- Próximo paso: el operador prueba una captura ficticia de Lamat y otra de QuasarPunk con `/nuevo`, la consigna con la línea `Gemini: texto ficticio`, `/listo` y `/borrador`. Esperá su aprobación de calidad antes de integrar en `main`. [Configuración y reversión](editorial-drafts.md#editorial-bridge-de-social-hub-alt)
+
 ## Social Hub Alt — Validación breve de arquitectura
 
 - El 30 de noviembre de 2026 el operador autorizó A/B/C con material apto para difusión. Se usó una copia de 19 561 bytes con identidad, misión y visión, ética, áreas de trabajo, trayectoria pública, formación universitaria y divulgación radial. Se excluyeron los datos nominales, registrales y de planificación interna. Los originales de 95 514 y 33 693 bytes quedaron intactos. La copia y la síntesis de 6007 bytes están en `%LOCALAPPDATA%/SocialHub/alt-editorial-20261130/`. Los textos generados y la consigna del experimento quedan en ese directorio privado.
