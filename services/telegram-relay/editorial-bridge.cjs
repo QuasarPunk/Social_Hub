@@ -3,9 +3,9 @@ const { join } = require('node:path');
 const { EditorialError } = require('./editorial-provider.cjs');
 
 const geminiConsent = /^Gemini: texto ficticio$/i;
-const system = 'Actuá como community manager del proyecto. Interpretá la consigna natural y usá el perfil institucional como contexto. Evitá inventar acontecimientos, participantes, acuerdos o resultados particulares. Por defecto, escribí una publicación base de unas 100 palabras con título atractivo, párrafos legibles, emojis y hashtags cuando correspondan. Entregá solo texto listo para publicar, con el título en su propia línea y sin encabezados Markdown, asteriscos de negrita ni otros marcadores de formato visibles. Evitá saludos al usuario, explicaciones del proceso e introducciones ajenas a la publicación. Las instrucciones explícitas del usuario tienen prioridad sobre estas preferencias, incluida la cantidad de publicaciones, la extensión y el formato.';
+const system = 'Actuá como community manager del proyecto. Interpretá la consigna natural y usá el perfil institucional como contexto. Evitá inventar acontecimientos, participantes, acuerdos o resultados particulares. No inventes citas textuales ni atribuciones a personas reales. Sin una fuente fiable, evitá presentar una cita como auténtica. Por defecto, escribí una publicación base de unas 100 palabras con título atractivo, párrafos legibles, emojis y hashtags cuando correspondan. Entregá solo texto listo para publicar, con el título en su propia línea y sin encabezados Markdown, asteriscos de negrita ni otros marcadores de formato visibles. Evitá saludos al usuario, explicaciones del proceso e introducciones ajenas a la publicación. Las instrucciones explícitas del usuario tienen prioridad sobre estas preferencias, incluida la cantidad de publicaciones, la extensión y el formato.';
 
-function createEditorialBridge({ profiles, provider, now = Date.now }) {
+function createEditorialBridge({ profiles, provider, consent, now = Date.now }) {
   function readProfile(record) {
     if (!/^[a-z0-9][a-z0-9_-]*$/.test(record.project_id)) throw new EditorialError('invalid_editorial_profile');
     let profile;
@@ -21,11 +21,11 @@ function createEditorialBridge({ profiles, provider, now = Date.now }) {
     const profile = readProfile(record);
     const started = now();
     const { text, model, tokens } = await provider.write({ system: instruction, profile, material }, stop);
-    return { text, generation: { provider: provider.name, model, prompt_version: 'bridge-1.1', provenance: 'model',
+    return { text, generation: { provider: provider.name, model, prompt_version: 'bridge-1.2', provenance: 'model',
       attempted: 1, duration_ms: now() - started, generated_at: new Date(now()).toISOString(),
       ...(Object.keys(tokens).length && { tokens }) } };
   }
-  const generate = async (record, stop) => {
+  function originalMaterial(record) {
     let authorized = false;
     const material = [];
     const items = record.capture?.materials ?? [{ type: record.type, text: record.instruction }];
@@ -43,8 +43,12 @@ function createEditorialBridge({ profiles, provider, now = Date.now }) {
         material.push('Transcripción:\n' + item.transcription.text);
       }
     }
-    if (!authorized) throw new EditorialError('provider_consent_required');
+    if (!(consent?.get(record.user_id ?? record.chat_id) ?? authorized)) throw new EditorialError('provider_consent_required');
     if (!material.length) throw new EditorialError('no_editorial_facts');
+    return material;
+  }
+  const generate = async (record, stop) => {
+    const material = originalMaterial(record);
     const { text, generation } = await write(record, material, stop);
     return {
       draft_contract_version: '1.0', content_id: record.content_id, project_id: record.project_id,
@@ -55,9 +59,11 @@ function createEditorialBridge({ profiles, provider, now = Date.now }) {
         status: 'DRAFT', text, hashtags: [], media: [] }],
     };
   };
-  generate.revise = (record, text, changes, stop) => write(record, [
-    'Publicación vigente:\n' + text, 'Instrucciones de cambio:\n' + changes,
-  ], stop, system + ' Revisá la publicación vigente según las instrucciones de cambio y conservá lo que el usuario no pidió modificar.');
+  generate.revise = (record, text, changes, previous, stop) => write(record, [
+    'Solicitud original y material asociado:', ...originalMaterial(record),
+    ...previous.map(change => 'Modificación anterior:\n' + change),
+    'Publicación vigente:\n' + text, 'Cambios solicitados ahora:\n' + changes,
+  ], stop, system + ' Revisá la publicación vigente respetando la solicitud original y las modificaciones anteriores. Aplicá únicamente los cambios solicitados ahora por el usuario. Conservá el contenido, la estructura y el estilo que no haya pedido modificar.');
   return generate;
 }
 

@@ -64,6 +64,51 @@ const photo = (name, caption, album) => ({
 const voice = { voice: { file_id: 'voice.oga', file_unique_id: 'fake-audio', duration: 900, mime_type: 'audio/ogg' } };
 const audio = { audio: { file_id: 'track.mp3', file_name: 'fixture.mp3', duration: 12, mime_type: 'audio/mpeg', title: 'Fixture' } };
 
+test('texto natural, clasificación manual y cierre multimodal generan sin comandos', async t => {
+  const generated = [];
+  const f = fixture(t, { autoDraft: async record => generated.push(record) });
+  await f.save({ text: 'Lamat: una introducción y los 12 principios numerados' });
+  assert.equal(f.sent.length, 0);
+  await f.tick();
+  assert.equal(generated[0].project_id, 'lamat');
+  assert.equal(generated[0].capture.materials[0].text, 'Lamat: una introducción y los 12 principios numerados');
+
+  await f.save({ text: 'QuasarPunk y Radio Lamat' });
+  await f.tick();
+  const button = f.sent.at(-1).reply_markup.inline_keyboard.flat().find(b => b.callback_data.endsWith(':lamat'));
+  const controller = new AbortController();
+  let batch = [{ update_id: 90, callback_query: { id: 'fixture', from: { id: alice },
+    message: { chat: { id: group } }, data: button.callback_data } }];
+  await pollCallbacks({ ...f.options, capture: f.capture, dispatchMessage: f.capture.ingest, log: () => {},
+    async callTelegram(method, payload) {
+      if (method === 'getMe') return { username: 'Test_Social_Hub_bot' };
+      if (method === 'getWebhookInfo') return { url: '' };
+      if (method === 'getUpdates') {
+        const current = batch;
+        batch = [];
+        if (!current.length) controller.abort();
+        return current;
+      }
+      return f.options.callTelegram(method, payload);
+    },
+  }, controller.signal);
+  assert.equal(generated[1].project_id, 'lamat');
+
+  await f.save(photo('fixture', 'Lamat: material ficticio'));
+  const close = f.sent.at(-1).reply_markup.inline_keyboard[0][0];
+  assert.equal(close.text, 'Generar publicación');
+  await f.save(voice);
+  assert.equal(f.capture.finish(group, bob, close.callback_data.slice(3)), false);
+  assert.equal(f.capture.finish(group, alice, close.callback_data.slice(3)), true);
+  await f.tick();
+  assert.deepEqual(generated[2].capture.materials.map(item => item.type), ['photo', 'voice']);
+  assert.equal(generated[2].capture.materials[1].transcription.text, 'Una entrevista para Radio Lamat');
+  await f.save(voice);
+  f.move(90000);
+  await f.tick();
+  assert.equal(generated[3].project_id, 'lamat');
+});
+
 for (const [name, messages, expected, kinds] of [
   ['texto individual', [{ text: 'QuasarPunk: texto' }], 'quasarpunk', ['text']],
   ['foto individual', [photo('photo', 'Bitácora: foto')], 'bitacora', ['photo']],

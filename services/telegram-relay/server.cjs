@@ -243,6 +243,7 @@ if (require.main === module) {
         idleMs: Number(process.env.TELEGRAM_CAPTURE_IDLE_MS ?? 90000),
         maxMs: Number(process.env.TELEGRAM_CAPTURE_MAX_MS ?? 600000),
         transcribe: process.env.TELEGRAM_TRANSCRIBE_URL && httpTranscriber(process.env.TELEGRAM_TRANSCRIBE_URL),
+        autoDraft: process.env.EDITORIAL_ENABLED === '1' ? (record, stop) => options.autoDraft(record, stop) : undefined,
       });
     }
     const intake = workflowUrl && (options.capture?.ingest ?? createIntake({ ...options, fetchPhoto: fetchMedia }));
@@ -252,7 +253,9 @@ if (require.main === module) {
       const bridgeProfiles = process.env.EDITORIAL_MARKDOWN_DIR;
       if (!bridgeProfiles || process.env.EDITORIAL_PROVIDER !== 'gemini') throw new Error('invalid_editorial_provider');
       const provider = geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL });
-      const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles, provider });
+      const { createConsent, automaticDrafts } = require('./conversation.cjs');
+      options.consent = createConsent('/data/alt-drafts/consent');
+      const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles, provider, consent: options.consent });
       options.editorial = createEditorialEngine({
         records: options.records, drafts: '/data/alt-drafts', bridge,
       });
@@ -260,6 +263,7 @@ if (require.main === module) {
         ...options, expectedBot, drafts: '/data/alt-drafts', history: '/data/alt-drafts/review',
         revise: bridge.revise, log: console.log,
       });
+      options.autoDraft = automaticDrafts(options);
     }
     let lastPoll;
     let pollingFailed = false;

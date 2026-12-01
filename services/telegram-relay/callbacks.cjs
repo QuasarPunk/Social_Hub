@@ -3,6 +3,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { slug, loadProjects, classifiedRecord, readRecord, saveRecord } = require('./editorial.cjs');
 const { deliverIntakeReply } = require('./intake.cjs');
 const { startEditorialPreview } = require('./editorial-preview.cjs');
+const { handleConsent } = require('./conversation.cjs');
 const callbackPattern = new RegExp(`^sh:(${slug}):(${slug})$`);
 
 function seedRecord(directory, projects, chat) {
@@ -19,7 +20,7 @@ function seedRecord(directory, projects, chat) {
   }, true);
 }
 
-function classify(query, { allowedChats, records, projects, capture }) {
+function classify(query, { allowedChats, records, projects, capture, autoDraft, log }, signal) {
   const chat = query.message?.chat?.id;
   if (!allowedChats.has(chat)) return 'Chat no autorizado.';
   const data = query.data;
@@ -33,6 +34,9 @@ function classify(query, { allowedChats, records, projects, capture }) {
   const project = projects.get(projectId);
   if (!project) return 'Proyecto no disponible.';
   if (record.status === 'CLASSIFIED') {
+    if (record.capture_contract_version === '1.0') {
+      autoDraft?.(record, signal).catch(() => log('No se pudo entregar el borrador de la selección.'));
+    }
     return `Ya clasificado: ${record.editorial_profile?.name ?? projects.get(record.project_id)?.name ?? record.project_id}`;
   }
   if (record.status !== 'PENDING_CLASSIFICATION' || record.clarification?.required !== true) {
@@ -42,7 +46,9 @@ function classify(query, { allowedChats, records, projects, capture }) {
     return 'Proyecto no disponible.';
   }
 
-  saveRecord(records, classifiedRecord(record, project, 'telegram_selection'), false);
+  const selected = classifiedRecord(record, project, 'telegram_selection');
+  saveRecord(records, selected, false);
+  autoDraft?.(selected, signal).catch(() => log('No se pudo entregar el borrador de la selección.'));
   return `Clasificado en ${project.name}`;
 }
 
@@ -52,9 +58,12 @@ async function handleCallback(query, options, signal) {
   if (typeof query.id !== 'string' || !query.id) return;
   let text;
   try {
-    text = options.review && typeof query.data === 'string' && query.data.startsWith('rv:')
-      ? await options.review.press(query, signal)
-      : classify(query, options);
+    if (options.review && typeof query.data === 'string' && query.data.startsWith('rv:')) {
+      text = await options.review.press(query, signal);
+    } else if (options.capture && /^mc:mm-[a-f0-9]{20}$/.test(query.data ?? '')) {
+      text = options.capture.finish(query.message?.chat?.id, query.from?.id, query.data.slice(3))
+        ? 'Preparando la publicación.' : 'Esta captura ya se cerró o no te corresponde.';
+    } else text = classify(query, options, signal);
   } catch {
     log('No se pudo actualizar el registro');
     text = 'No se pudo guardar la selección. Intentá de nuevo.';
@@ -97,9 +106,9 @@ async function pollCallbacks(options, signal) {
         if (!Number.isSafeInteger(update?.update_id)) continue;
         if (update.callback_query) await handleCallback(update.callback_query, options, signal);
         if (dispatchMessage && options.allowedChats.has(update.message?.chat?.id)) {
-          if (options.review?.isReply(update.message)) {
-            options.review.reply(update.message, signal).catch(() => log('No se pudo responder la revisión.'));
-          } else if (!options.editorial || !startEditorialPreview(update.message, options, signal)) {
+          const handled = await handleConsent(update.message, options, signal)
+            || await options.review?.route(update.message, signal);
+          if (!handled && (!options.editorial || !startEditorialPreview(update.message, options, signal))) {
             await deliverIntakeReply(update, options, signal);
           }
         }

@@ -1,5 +1,13 @@
 # Traspaso de Social Hub 0.1
 
+## Telegram conversacional y regeneración contextual
+
+- Una consigna de texto sin captura abierta se sella para generación inmediata. Fotos o audios abren la agrupación multimodal y ofrecen **Generar publicación** además del cierre automático. Una clasificación ambigua reanuda la generación al seleccionar el proyecto. Se conservaron los comandos para control manual y recuperación.
+- Review Hub muestra Aprobar, Regenerar y Descartar. El texto enviado mientras existe una corrección pendiente se dirige a esa revisión. `/cancelar` libera la conversación para una publicación nueva. La regeneración con `bridge-1.2` incluye consigna original, transcripciones, versión vigente e historial de instrucciones. El prompt preserva lo que el usuario no pidió modificar y evita citas o atribuciones sin fuente. Los botones antiguos y las decisiones cerradas siguen protegidos.
+- El permiso para Gemini API Free se guarda por usuario en el volumen editorial. `/ia`, `/ia activar` y `/ia desactivar` permiten consultar, activar o revocar. Las instrucciones antiguas que el relay anterior no guardó no se pueden recuperar a partir del historial de texto. [Flujo y almacenamiento](review-hub.md)
+- Pasaron 77 pruebas de Node.js y el smoke aislado de n8n 2.48.6, incluido el transporte del botón de cierre multimodal. En el relay oficial, una prueba ficticia con Gemini real y Telegram simulado conservó las 12 líneas numeradas idénticas tras dos regeneraciones y mantuvo el agregado anterior. El despliegue recreó solo el relay, verificó polling y rutas internas e inicializó el permiso del único usuario privado autorizado sin registrar su identificador. La imagen de reversión se conserva como `social-hub-main-relay:pre-conversational-ux`.
+- Próximo paso: validación humana de texto directo, selección ambigua, captura multimodal y dos regeneraciones sobre una lista numerada en el bot oficial. Social Publisher continúa pendiente.
+
 ## Review Hub operativo en el bot oficial
 
 - El operador validó el Editorial Bridge en producción y dio por concluida la etapa editorial. Autorizó Review Hub sobre `main`. El relay oficial muestra las cuatro acciones sobre cada borrador base. La edición guarda el texto literal. La regeneración usa perfil, versión vigente e instrucciones de cambio. La aprobación y el descarte cierran la revisión, sin distribución.

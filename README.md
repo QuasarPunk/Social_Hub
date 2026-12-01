@@ -197,7 +197,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Social Hub es un orquestador de IA y redes sociales. El Editorial Bridge usa perfiles Markdown sintetizados, Gemini API Free y una publicación base reutilizable en múltiples plataformas. Los perfiles actuales son referencias de 0.1. En el futuro, la IA generará perfiles editables a partir de información manual y documentos del usuario. Review Hub permite editar, regenerar, aprobar o descartar desde Telegram. La distribución vendrá después. El trabajo continúa en `main` con cambios incrementales y verificados. [Editorial Bridge](docs/editorial-drafts.md#editorial-bridge) · [Review Hub](docs/review-hub.md)
+Social Hub es un orquestador de IA y redes sociales. El Editorial Bridge usa perfiles Markdown sintetizados, Gemini API Free y una publicación base reutilizable. En Telegram, una solicitud natural inicia la generación con el permiso de IA activado. Review Hub ofrece aprobar, regenerar o descartar. La edición manual está prevista para escritorio y Social Publisher espera validación humana. [Editorial Bridge](docs/editorial-drafts.md#editorial-bridge) · [Review Hub](docs/review-hub.md)
 
 ### Etapa 5.1 — Calidad editorial
 

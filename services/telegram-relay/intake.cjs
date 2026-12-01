@@ -101,7 +101,10 @@ async function deliverIntakeReply(update, { records, callTelegram, dispatchMessa
   if (result?.content_id !== contentId) throw new Error('invalid_workflow_response');
   if (result.status === 'CAPTURE' && capture) {
     if (result.notice) {
-      const sent = await callTelegram('sendMessage', { chat_id: chatId, text: result.notice }, 5000, signal);
+      const reply_markup = /^mm-[a-f0-9]{20}$/.test(result.capture_id ?? '') ? {
+        inline_keyboard: [[{ text: 'Generar publicación', callback_data: 'mc:' + result.capture_id }]],
+      } : undefined;
+      const sent = await callTelegram('sendMessage', { chat_id: chatId, text: result.notice, reply_markup }, 5000, signal);
       if (!Number.isSafeInteger(sent?.message_id) || sent.message_id < 0) throw new Error('invalid_message_id');
       capture.markNotice(update);
     }
@@ -118,13 +121,13 @@ async function deliverIntakeReply(update, { records, callTelegram, dispatchMessa
   await deliverRecordReply(record, { records, callTelegram }, signal);
 }
 
-async function deliverRecordReply(record, { records, callTelegram }, signal) {
+async function deliverRecordReply(record, { records, callTelegram, autoDraft }, signal) {
   const contentId = record.content_id;
   if (record.telegram_reply_message_id != null) return;
   const payload = record.status === 'CLASSIFIED'
     ? { text: 'Material recibido. Clasificado en ' + (record.editorial_profile?.name ?? record.project ?? record.project_id) }
     : {
-      text: 'Seleccioná el proyecto para ' + contentId + '.',
+      text: autoDraft ? '¿Para qué proyecto es esta publicación?' : 'Seleccioná el proyecto para ' + contentId + '.',
       reply_markup: { inline_keyboard: record.clarification.options.map(option => [{
         text: option.name, callback_data: 'sh:' + contentId + ':' + option.project_id,
       }]) },

@@ -450,7 +450,7 @@ function createEditorialEngine({ records, drafts, incoming, provider, bridge, vi
     const saved = readDraft(contentId);
     if (saved) return saved;
     if (running.has(contentId)) return running.get(contentId);
-    if (running.size) throw new EditorialError('editorial_busy', 503);
+    if (running.size && !bridge) throw new EditorialError('editorial_busy', 503);
     const record = readRecord(records, contentId);
     if (!record || record.content_id !== contentId) throw new EditorialError('content_not_found', 404);
     const job = generate(record, stop);

@@ -4,10 +4,11 @@ const { telegramChunks } = require('./editorial-preview.cjs');
 const { sanitizedEditorialFailure } = require('./editorial-provider.cjs');
 
 const draftId = /^[a-z0-9][a-z0-9_-]{0,45}$/;
-const callback = /^rv:([aerd]):([a-z0-9][a-z0-9_-]{0,45}):([1-9][0-9]{0,9})$/;
+const callback = /^rv:([ard]):([a-z0-9][a-z0-9_-]{0,45}):([1-9][0-9]{0,9})$/;
+const priorPrompt = 'Respondé a este mensaje con instrucciones para Gemini. Usá solo material ficticio autorizado.';
 const prompts = {
   e: 'Copiá la publicación de arriba, editá el texto y respondé a este mensaje con la versión completa.',
-  r: 'Respondé a este mensaje con instrucciones para Gemini. Usá solo material ficticio autorizado.',
+  r: '¿Qué querés cambiar? Respondé con tus instrucciones o usá /cancelar.',
 };
 
 function createReview({ records, drafts, history, capture, revise, callTelegram, expectedBot, log, now = Date.now }) {
@@ -45,17 +46,18 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
     const version = current(state);
     const button = (action, text) => ({ text, callback_data: 'rv:' + action + ':' + state.content_id + ':' + version.number });
     const keyboard = { inline_keyboard: [
-      [button('a', '✅ Aprobar'), button('e', '✏️ Editar')],
-      [button('r', '🔄 Regenerar'), button('d', '🗑️ Descartar')],
+      [button('a', '✅ Aprobar'), button('r', '🔄 Regenerar'), button('d', '🗑️ Descartar')],
     ] };
     const chunks = telegramChunks(version.text);
+    let sent;
     for (const [i, chunk] of chunks.entries()) {
-      await send(chat, chunk, signal, i === chunks.length - 1 ? { reply_markup: keyboard } : undefined);
+      sent = await send(chat, chunk, signal, i === chunks.length - 1 ? { reply_markup: keyboard } : undefined);
     }
+    return sent;
   }
   async function show(id, chat, user, signal) {
     const state = ownedRecord(id, chat, user) && load(id);
-    if (state) await display(state, chat, signal);
+    if (state) return display(state, chat, signal);
   }
   async function press(query, signal) {
     const match = callback.exec(query.data);
@@ -76,13 +78,10 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
     }
     busy.add(id);
     try {
-      if (action === 'e') {
-        for (const chunk of telegramChunks(current(state).text)) await send(chat, chunk, signal);
-      }
-      const prompt = await send(chat, prompts[action], signal, { reply_markup: { force_reply: true } });
+      const prompt = await send(chat, prompts.r, signal, { reply_markup: { force_reply: true } });
       if (!Number.isSafeInteger(prompt?.message_id)) throw Error('invalid_message_id');
       store({ ...state, pending: { action, prompt_id: prompt.message_id, version: Number(number) } });
-      return action === 'e' ? 'Respondé con la publicación editada.' : 'Respondé con las instrucciones de cambio.';
+      return 'Respondé con las instrucciones de cambio.';
     } finally {
       busy.delete(id);
     }
@@ -90,17 +89,22 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
   function isReply(message) {
     const target = message.reply_to_message;
     return !!target?.from?.is_bot && target.from.username?.toLowerCase() === expectedBot?.toLowerCase()
-      && Object.values(prompts).includes(target.text);
+      && [...Object.values(prompts), priorPrompt].includes(target.text);
   }
-  async function reply(message, signal) {
+  function pendingFor(chat, user) {
+    return readdirSync(history).filter(name => name.endsWith('.json') && draftId.test(name.slice(0, -5)))
+      .map(name => readRecord(history, name.slice(0, -5)))
+      .filter(state => state?.pending && ownedRecord(state.content_id, chat, user))
+      .sort((a, b) => b.pending.prompt_id - a.pending.prompt_id);
+  }
+  async function reply(message, signal, pending = pendingFor(message.chat.id, message.from?.id)) {
     const chat = message.chat.id;
     const user = message.from?.id;
     if (!capture?.permitted(chat, user)) return;
-    const target = message.reply_to_message.message_id;
-    const state = readdirSync(history).filter(name => name.endsWith('.json') && draftId.test(name.slice(0, -5)))
-      .map(name => readRecord(history, name.slice(0, -5)))
-      .find(state => state?.pending?.prompt_id === target && ownedRecord(state.content_id, chat, user));
-    if (!state || state.status !== 'DRAFT' || state.pending.version !== current(state).number) {
+    const target = message.reply_to_message?.message_id;
+    const state = target == null ? pending.find(row => row.pending.action === 'r')
+      : pending.find(row => row.pending.prompt_id === target);
+    if (!state || state.pending.action !== 'r' || state.status !== 'DRAFT' || state.pending.version !== current(state).number) {
       await send(chat, 'Esta solicitud de revisión venció. Usá los botones de la versión vigente.', signal);
       return;
     }
@@ -113,25 +117,51 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
     busy.add(id);
     try {
       const version = current(state);
-      const action = state.pending.action;
-      const updated = action === 'e' ? { text: message.text } :
-        await revise(ownedRecord(id, chat, user), version.text, message.text, signal);
+      const previous = state.versions.flatMap(version => version.instructions ? [version.instructions] : []);
+      const updated = await revise(ownedRecord(id, chat, user), version.text, message.text, previous, signal);
       signal?.throwIfAborted();
+      if (load(id)?.pending?.prompt_id !== state.pending.prompt_id) return;
       const next = { ...state, pending: undefined, versions: [...state.versions, {
-        number: version.number + 1, action: action === 'e' ? 'edited' : 'regenerated', created_at: timestamp(), ...updated,
+        number: version.number + 1, action: 'regenerated', instructions: message.text, created_at: timestamp(), ...updated,
       }] };
       store(next);
       await display(next, chat, signal);
     } catch (error) {
       if (!signal?.aborted) {
         log('review.reply ' + sanitizedEditorialFailure(error));
-        await send(chat, 'No se pudo completar la revisión. Usá /borrador para consultar la versión guardada o reintentá la respuesta.', signal);
+        const text = error.code === 'provider_consent_required'
+          ? 'Gemini está desactivado. Usá /ia activar y volvé a responder si querés regenerar.'
+          : 'No pude completar la revisión. Podés volver a responder o usar /borrador para consultar la versión guardada.';
+        await send(chat, text, signal);
       }
     } finally {
       busy.delete(id);
     }
   }
-  return { show, press, isReply, reply };
+  async function route(message, signal) {
+    const chat = message.chat.id;
+    const user = message.from?.id;
+    if (!capture?.permitted(chat, user)) return false;
+    const text = message.text ?? '';
+    const command = text.match(/^\/(nuevo|cancelar)(?:@(\w+))?\s*$/i);
+    if (command && (!command[2] || command[2].toLowerCase() === expectedBot?.toLowerCase())) {
+      const pending = pendingFor(chat, user);
+      for (const state of pending) store({ ...state, pending: undefined });
+      if (pending.length && command[1].toLowerCase() === 'cancelar') {
+        await send(chat, 'Corrección cancelada. Podés enviar una solicitud nueva.', signal);
+        return true;
+      }
+      return false;
+    }
+    if (text.startsWith('/')) return false;
+    const explicit = isReply(message);
+    const pending = pendingFor(chat, user);
+    if (!explicit && !pending.some(state => state.pending.action === 'r')) return false;
+    const input = explicit ? message : { ...message, reply_to_message: undefined };
+    reply(input, signal, pending).catch(() => log('No se pudo responder la revisión.'));
+    return true;
+  }
+  return { show, press, isReply, reply, route };
 }
 
 module.exports = { createReview };

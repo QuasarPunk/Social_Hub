@@ -98,7 +98,8 @@ function createCapture(options) {
     return edit(actor(chat, user), state => {
       const key = String(m.message_id);
       const previous = state.updates[key];
-      if (previous) return { status: 'CAPTURE', content_id, notice: previous.sent ? undefined : previous.notice };
+      if (previous) return { status: 'CAPTURE', content_id, notice: previous.sent ? undefined : previous.notice,
+        capture_id: previous.sent ? undefined : previous.capture_id };
       const time = now();
       expire(state, time);
       let active = state.sessions[state.active];
@@ -110,6 +111,7 @@ function createCapture(options) {
         return session;
       };
       let notice;
+      let capture_id;
       switch (command?.[1].toLowerCase()) {
         case 'nuevo':
           if (active) {
@@ -131,7 +133,8 @@ function createCapture(options) {
         case 'listo': {
           if (active) {
             close(state, active, time);
-            notice = active.materials.length ? 'Captura cerrada. Estoy preparando el material.' : 'La captura estaba vacía.';
+            if (!active.materials.length) notice = 'La captura estaba vacía.';
+            else if (!options.autoDraft) notice = 'Captura cerrada. Estoy preparando el material.';
           } else {
             const failed = Object.values(state.sessions).findLast(session => session.status === 'FAILED');
             if (failed) {
@@ -148,13 +151,28 @@ function createCapture(options) {
             notice = 'Enviá texto, fotos, notas de voz o archivos de audio.';
             break;
           }
+          const standalone = !active && options.autoDraft && material.type === 'text';
           active ??= open(false);
-          if (!active.materials.length) notice = 'Material recibido. Podés agregar más o usar /listo.';
+          if (!active.materials.length && !standalone) {
+            notice = options.autoDraft ? 'Podés agregar material o generar la publicación.' : 'Material recibido. Podés agregar más o usar /listo.';
+            if (options.autoDraft) capture_id = active.id;
+          }
           active.materials.push(material);
           active.expires_at = time + idleMs;
+          if (standalone) close(state, active, time);
       }
-      state.updates[key] = { notice, sent: false };
-      return { status: 'CAPTURE', content_id, notice };
+      state.updates[key] = { notice, sent: false, capture_id };
+      return { status: 'CAPTURE', content_id, notice, capture_id };
+    });
+  }
+
+  function finish(chat, user, id) {
+    if (!permitted(chat, user)) return false;
+    return edit(actor(chat, user), state => {
+      const session = state.sessions[state.active];
+      if (session?.id !== id || !session.materials.length) return false;
+      close(state, session, now());
+      return true;
     });
   }
 
@@ -257,7 +275,8 @@ function createCapture(options) {
       saveRecord(records, record, true);
     }
     try {
-      await deliverRecordReply(record, options, stop);
+      if (record.status === 'CLASSIFIED' && options.autoDraft) await options.autoDraft(record, stop);
+      else await deliverRecordReply(record, options, stop);
     } catch {
       throw new Error('delivery_failed');
     }
@@ -312,7 +331,7 @@ function createCapture(options) {
     }
   }
 
-  return { ingest, markNotice, tick, permitted, pending };
+  return { ingest, markNotice, tick, permitted, pending, finish };
 }
 
 function httpTranscriber(url, fetchAudio = fetch) {

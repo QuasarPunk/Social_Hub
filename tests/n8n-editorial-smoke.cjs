@@ -330,6 +330,28 @@ async function main() {
   assert.deepEqual(await generate({ content_id: distributed.content_id }), result);
   assert.deepEqual(JSON.parse(readFileSync(join(records, multimodalFile))), distributed);
   console.log('n8n 2.48.6: SH-03 verificó borradores, autorización, reentrega y persistencia con proveedor simulado.');
+
+  await stopRelay();
+  const automaticController = new AbortController();
+  const automaticMock = telegramMock([[
+    message(41, asOwner({ text: 'Lamat: proponé una publicación ficticia.' })),
+    message(42, asOwner({ caption: 'Lamat: foto ficticia', photo: [{ file_id: 'photo' }] })),
+  ]], automaticController);
+  const automaticDrafts = [];
+  const conversational = await startRelay(automaticMock, port, {
+    sessions, autoDraft: async record => automaticDrafts.push(record),
+  });
+  await pollCallbacks({ ...conversational, dispatchMessage }, automaticController.signal);
+  const generateButton = automaticMock.messages[0].reply_markup.inline_keyboard[0][0];
+  assert.equal(automaticMock.messages.length, 1);
+  assert.equal(generateButton.text, 'Generar publicación');
+  await conversational.capture.tick();
+  assert.equal(automaticDrafts.length, 1);
+  assert.equal(automaticDrafts[0].capture.materials[0].type, 'text');
+  assert.equal(conversational.capture.finish(chat, chat, generateButton.callback_data.slice(3)), true);
+  await conversational.capture.tick();
+  assert.equal(automaticDrafts[1].capture.materials[0].type, 'photo');
+  console.log('n8n 2.48.6: texto inmediato y botón de cierre multimodal verificados por la ruta autenticada.');
 }
 
 main().catch(failure => {
