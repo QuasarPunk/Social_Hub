@@ -1,5 +1,13 @@
 # Hoja de ruta de Social Hub
 
+## Social Hub Alt — Dirección de producto
+
+Social Hub es un orquestador de IA y redes sociales. Se ocupa de la recepción multimodal, la identificación del proyecto, la gestión del conocimiento institucional, la comunicación con proveedores de IA, la aprobación humana y la distribución multicanal. La IA interpreta las instrucciones y se ocupa de la creatividad editorial.
+
+La primera validación compara un puente directo con contexto completo, un perfil Markdown sintetizado y, si la cuenta lo permite, recuperación documental con File Search. Las intervenciones sobre SH-03 quedan suspendidas mientras el operador evalúa los resultados. [Validación de arquitectura](HANDOFF.md#social-hub-alt--validación-breve-de-arquitectura)
+
+La futura aplicación de escritorio permitirá crear perfiles a partir de información manual y documentos de distintos formatos. Una IA podrá sintetizarlos en un Markdown editable y versionado, sujeto a aprobación del usuario. Rigen Free First, Product First, Agent Agnostic y mínima complejidad técnica.
+
 ## Principios de desarrollo
 
 - **Free First.** Priorizá alternativas gratuitas y software libre. Considerá servicios gratuitos remotos y opciones locales según su utilidad, privacidad y calidad.
@@ -23,6 +31,8 @@
 | 7. Validación | Flujo integral probado y documentado | Pendiente |
 
 SH-03 tiene una implementación previa validada en desarrollo. La Etapa 5 sigue abierta mientras se evalúa la calidad editorial y se espera la aprobación humana. La captura multimodal y la mejora editorial conservan sus referencias técnicas históricas 4.1 y 5.1. [Motor editorial](editorial-drafts.md)
+
+Social Hub debe actuar como un community manager que entiende instrucciones naturales, usa la identidad, misión, valores y voz de cada perfil y produce publicaciones creativas y aprovechables con mínima intervención. Debe respetar preferencias explícitas y conservar la fidelidad a los hechos aportados. La calidad percibida por el operador es obligatoria para cerrar la Etapa 5. La validación funcional en producción ya pasó y la calidad editorial sigue en revisión. [Experimento Ecoaldea Lamat](HANDOFF.md#revisión-de-calidad-editorial-posterior-al-despliegue)
 
 ### Estrategia de IA
 
