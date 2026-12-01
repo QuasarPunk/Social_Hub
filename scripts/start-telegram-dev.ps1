@@ -1,6 +1,7 @@
 param(
   [ValidateSet('gemini', 'ollama')][string]$Provider = 'gemini',
   [switch]$Polling,
+  [switch]$Bridge,
   [switch]$CheckOnly
 )
 
@@ -12,12 +13,22 @@ try {
   $composeDev = @('compose','--env-file','.env.example','-p','social-hub-telegram-dev',
     '-f','compose.telegram-dev.yml','-f','compose.editorial-dev.yml','--profile','multimodal')
   if (!$CheckOnly) {
+    if ($Bridge -and $Provider -ne 'gemini') { throw 'Editorial Bridge requiere Gemini' }
     $env:TELEGRAM_MULTIMODAL = '1'
     $env:TELEGRAM_POLLING = if ($Polling) { '1' } else { '0' }
     $env:EDITORIAL_PROVIDER = $Provider
     $services = @('n8n','transcriber','telegram-relay')
     if ($Provider -eq 'gemini') {
       $composeDev += @('-f','compose.gemini.yml')
+      if ($Bridge) {
+        $env:SOCIAL_HUB_ALT_PROFILES = Join-Path $env:LOCALAPPDATA 'SocialHub/alt-editorial-profiles'
+        foreach ($profile in @('lamat.md','quasarpunk.md')) {
+          if (!(Test-Path -LiteralPath (Join-Path $env:SOCIAL_HUB_ALT_PROFILES $profile) -PathType Leaf)) {
+            throw "Falta el perfil local $profile"
+          }
+        }
+        $composeDev += @('-f','compose.editorial-alt-dev.yml')
+      }
       $keyFile = Join-Path $env:LOCALAPPDATA 'SocialHub/gemini-api-key.dpapi'
       $geminiSecret = Get-Content -LiteralPath $keyFile | ConvertTo-SecureString
       $env:SOCIAL_HUB_GEMINI_SECRET = [System.Net.NetworkCredential]::new('', $geminiSecret).Password

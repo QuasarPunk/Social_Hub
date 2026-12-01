@@ -167,7 +167,7 @@ function extractTopics(statement, profile) {
   return topic.length >= 8 ? topic : null;
 }
 
-const geminiConsent = /^Gemini: texto ficticio$/i;
+const { geminiConsent } = require('./editorial-bridge.cjs');
 
 function materialContext(record, warnings, gemini = false) {
   const grouped = record.capture?.materials;
@@ -360,11 +360,11 @@ function hashtagsFor(profile, fragments) {
   }).slice(0, 6);
 }
 
-function createEditorialEngine({ records, drafts, incoming, provider, vision = false, wait, now = Date.now }) {
+function createEditorialEngine({ records, drafts, incoming, provider, bridge, vision = false, wait, now = Date.now }) {
   const running = new Map();
   const readDraft = id => readRecord(drafts, id);
 
-  async function generate(record, stop) {
+  async function planDraft(record, stop) {
     if (record.status !== 'CLASSIFIED' || record.classification_contract_version !== '1.0') {
       throw new EditorialError('content_not_classified', 409);
     }
@@ -372,6 +372,7 @@ function createEditorialEngine({ records, drafts, incoming, provider, vision = f
     if (!profile || profile.project_id !== record.project_id || !Number.isSafeInteger(record.profile_version)
       || record.profile_version !== profile.profile_version || !simple(profile.name)
       || !profile.platforms || !Array.isArray(record.target_platforms)) throw new EditorialError('invalid_editorial_profile');
+    if (bridge) return bridge(record, stop);
     const targets = Object.keys(layout).filter(platform => profile.platforms[platform]?.enabled === true
       && record.target_platforms.includes(platform));
     if (!targets.length) throw new EditorialError('no_supported_platforms');
@@ -415,7 +416,7 @@ function createEditorialEngine({ records, drafts, incoming, provider, vision = f
       return { draft_id: record.content_id + '-' + platform, platform, format: design.format, status: 'DRAFT',
         text: plan.copy, hashtags: preferences.hashtags ? hashtagsFor(profile, selected) : [], media: intent.media };
     });
-    const output = {
+    return {
       draft_contract_version: '1.0',
       content_id: record.content_id,
       project_id: record.project_id,
@@ -430,6 +431,10 @@ function createEditorialEngine({ records, drafts, incoming, provider, vision = f
       errors: [],
       drafts: generatedDrafts,
     };
+  }
+
+  async function generate(record, stop) {
+    const output = await planDraft(record, stop);
     stop?.throwIfAborted();
     try {
       atomicWrite(join(drafts, record.content_id + '.json'), JSON.stringify(output, null, 2) + '\n', true);

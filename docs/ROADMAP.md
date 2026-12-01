@@ -1,5 +1,13 @@
 # Hoja de ruta de Social Hub
 
+## Social Hub Alt — Dirección de producto
+
+Social Hub es un orquestador de IA y redes sociales. Se ocupa de la recepción multimodal, la identificación del proyecto, la gestión del conocimiento institucional, la comunicación con proveedores de IA, la aprobación humana y la distribución multicanal. La IA interpreta las instrucciones y se ocupa de la creatividad editorial.
+
+El operador eligió un puente directo con perfiles Markdown sintetizados para Social Hub Alt 0.1. El flujo es captura, identificación del proyecto, perfil Markdown, Gemini y borrador en Telegram. Por defecto se genera una publicación base para distribuir después a múltiples destinos. El usuario puede solicitar varias. La revisión humana permite corregir o editar el texto antes de distribuirlo. [Editorial Bridge](editorial-drafts.md#editorial-bridge-de-social-hub-alt)
+
+Los perfiles actuales son materiales de referencia del prototipo. La futura aplicación de escritorio permitirá aportar información manual, documentos de distintos formatos y ejemplos de publicaciones. Una IA podrá sintetizarlos en un Markdown editable, reutilizable y versionado, sujeto a aprobación del usuario. Rigen Free First, Product First, Agent Agnostic y mínima complejidad técnica.
+
 ## Principios de desarrollo
 
 - **Free First.** Priorizá alternativas gratuitas y software libre. Considerá servicios gratuitos remotos y opciones locales según su utilidad, privacidad y calidad.
@@ -23,6 +31,8 @@
 | 7. Validación | Flujo integral probado y documentado | Pendiente |
 
 SH-03 tiene una implementación previa validada en desarrollo. La Etapa 5 sigue abierta mientras se evalúa la calidad editorial y se espera la aprobación humana. La captura multimodal y la mejora editorial conservan sus referencias técnicas históricas 4.1 y 5.1. [Motor editorial](editorial-drafts.md)
+
+Social Hub debe actuar como un community manager que entiende instrucciones naturales, usa la identidad, misión, valores y voz de cada perfil y produce publicaciones creativas y aprovechables con mínima intervención. Debe respetar preferencias explícitas y conservar la fidelidad a los hechos aportados. La calidad percibida por el operador es obligatoria para cerrar la Etapa 5. La validación funcional en producción ya pasó y la calidad editorial sigue en revisión. [Experimento Ecoaldea Lamat](HANDOFF.md#revisión-de-calidad-editorial-posterior-al-despliegue)
 
 ### Estrategia de IA
 
