@@ -1,12 +1,19 @@
 # Traspaso de Social Hub 0.1
 
+## Referencias de estilo en los perfiles activos
+
+- El operador aprobó mediante pruebas humanas la calidad editorial, Review Hub y el flujo conversacional. Antes de Social Publisher, se anexaron tres ejemplos a cada perfil Markdown activo de Ecoaldea Lamat y QuasarPunk. Son referencias de estilo y formato, sin valor como plantillas ni como hechos. El perfil indica que prevalece la consigna explícita.
+- Los ejemplos y perfiles permanecen en el directorio local de perfiles, fuera de Git. El contenido previo de ambos archivos se conservó byte a byte. Los documentos originales y Bitácora quedaron intactos.
+- Los SHA-256 de los dos perfiles locales coincidieron con los archivos del montaje de solo lectura del bot oficial. Una comprobación con el puente ejecutado en el relay verificó que los tres ejemplos por proyecto llegan al proveedor simulado. El polling y las rutas internas respondieron. El cambio se lee en la próxima generación sin reinicio.
+- El constructor inteligente de perfiles podrá incluir ejemplos de publicaciones como entrada opcional. Próximo paso: última prueba editorial del operador en el bot oficial. Social Publisher queda pendiente de esa validación.
+
 ## Telegram conversacional y regeneración contextual
 
 - Una consigna de texto sin captura abierta se sella para generación inmediata. Fotos o audios abren la agrupación multimodal y ofrecen **Generar publicación** además del cierre automático. Una clasificación ambigua reanuda la generación al seleccionar el proyecto. Se conservaron los comandos para control manual y recuperación.
 - Review Hub muestra Aprobar, Regenerar y Descartar. El texto enviado mientras existe una corrección pendiente se dirige a esa revisión. `/cancelar` libera la conversación para una publicación nueva. La regeneración con `bridge-1.2` incluye consigna original, transcripciones, versión vigente e historial de instrucciones. El prompt preserva lo que el usuario no pidió modificar y evita citas o atribuciones sin fuente. Los botones antiguos y las decisiones cerradas siguen protegidos.
 - El permiso para Gemini API Free se guarda por usuario en el volumen editorial. `/ia`, `/ia activar` y `/ia desactivar` permiten consultar, activar o revocar. Las instrucciones antiguas que el relay anterior no guardó no se pueden recuperar a partir del historial de texto. [Flujo y almacenamiento](review-hub.md)
 - Pasaron 77 pruebas de Node.js y el smoke aislado de n8n 2.48.6, incluido el transporte del botón de cierre multimodal. En el relay oficial, una prueba ficticia con Gemini real y Telegram simulado conservó las 12 líneas numeradas idénticas tras dos regeneraciones y mantuvo el agregado anterior. El despliegue recreó solo el relay, verificó polling y rutas internas e inicializó el permiso del único usuario privado autorizado sin registrar su identificador. La imagen de reversión se conserva como `social-hub-main-relay:pre-conversational-ux`.
-- Próximo paso: validación humana de texto directo, selección ambigua, captura multimodal y dos regeneraciones sobre una lista numerada en el bot oficial. Social Publisher continúa pendiente.
+- El operador aprobó el flujo mediante pruebas humanas. Social Publisher continúa pendiente de la última prueba editorial con las referencias de estilo.
 
 ## Review Hub operativo en el bot oficial
 

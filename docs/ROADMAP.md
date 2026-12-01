@@ -6,7 +6,7 @@ Social Hub es un orquestador de IA y redes sociales. Se ocupa de la recepción m
 
 El operador aprobó el puente directo con perfiles Markdown sintetizados para Social Hub 0.1. El flujo es captura, identificación del proyecto, perfil Markdown, Gemini y borrador en Telegram. Por defecto se genera una publicación base reutilizable en múltiples destinos. En Review Hub el usuario podrá editar, regenerar, aprobar o descartar antes de distribuir. El desarrollo continúa directamente en `main` con cambios incrementales y verificados. [Editorial Bridge](editorial-drafts.md#editorial-bridge)
 
-Los perfiles actuales son materiales de referencia del prototipo. La futura aplicación de escritorio permitirá aportar información manual, documentos de distintos formatos y ejemplos de publicaciones. Una IA podrá sintetizarlos en un Markdown editable, reutilizable y versionado, sujeto a aprobación del usuario. Rigen Free First, Product First, Agent Agnostic y mínima complejidad técnica.
+Los perfiles actuales son materiales de referencia del prototipo. El futuro constructor inteligente permitirá aportar información manual, documentos de distintos formatos y, de forma opcional, ejemplos de publicaciones. Una IA podrá sintetizarlos en un Markdown editable, reutilizable y versionado, sujeto a aprobación del usuario. Los ejemplos orientan el estilo y la estructura sin convertirse en plantillas ni en hechos que deban repetirse. Rigen Free First, Product First, Agent Agnostic y mínima complejidad técnica.
 
 ## Principios de desarrollo
 
@@ -27,12 +27,12 @@ Los perfiles actuales son materiales de referencia del prototipo. La futura apli
 | 3. Recepción | Captura y almacenamiento de texto, imágenes y audio | Completada |
 | 4. Clasificación | Identificación del proyecto y perfil editorial | Completada |
 | 5. IA | Generación de borradores con Editorial Bridge | Validada en producción |
-| 6. Review Hub | Aprobar, regenerar o descartar desde Telegram con contexto conversacional | En validación humana |
+| 6. Review Hub | Aprobar, regenerar o descartar desde Telegram con contexto conversacional | Validada por el operador |
 | 7. Validación | Flujo integral probado y documentado | Pendiente |
 
 SH-03 usa el Editorial Bridge. La captura multimodal y la mejora editorial conservan sus referencias técnicas históricas 4.1 y 5.1. [Motor editorial](editorial-drafts.md)
 
-El texto natural inicia la generación. Las capturas multimodales cierran automáticamente o mediante botón. La autorización de Gemini es persistente y revocable, y los comandos son opcionales. La edición manual directa queda prevista para escritorio. Social Publisher espera la validación humana de este flujo.
+El texto natural inicia la generación. Las capturas multimodales cierran automáticamente o mediante botón. La autorización de Gemini es persistente y revocable, y los comandos son opcionales. La edición manual directa queda prevista para escritorio. Social Publisher espera la última prueba editorial con los perfiles de Lamat y QuasarPunk enriquecidos con referencias de estilo.
 
 El proveedor debe entender instrucciones naturales, usar la identidad, misión, valores y voz de cada perfil y producir publicaciones creativas, fieles y aprovechables con mínima intervención. La calidad percibida por el operador es un criterio obligatorio de aceptación.
 
