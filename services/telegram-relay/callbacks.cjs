@@ -46,13 +46,15 @@ function classify(query, { allowedChats, records, projects, capture }) {
   return `Clasificado en ${project.name}`;
 }
 
-async function handleCallback(query, options) {
+async function handleCallback(query, options, signal) {
   const { callTelegram, log } = options;
   log('callback_query recibida');
   if (typeof query.id !== 'string' || !query.id) return;
   let text;
   try {
-    text = classify(query, options);
+    text = options.review && typeof query.data === 'string' && query.data.startsWith('rv:')
+      ? await options.review.press(query, signal)
+      : classify(query, options);
   } catch {
     log('No se pudo actualizar el registro');
     text = 'No se pudo guardar la selección. Intentá de nuevo.';
@@ -93,9 +95,11 @@ async function pollCallbacks(options, signal) {
       for (const update of updates) {
         if (signal.aborted) return;
         if (!Number.isSafeInteger(update?.update_id)) continue;
-        if (update.callback_query) await handleCallback(update.callback_query, options);
+        if (update.callback_query) await handleCallback(update.callback_query, options, signal);
         if (dispatchMessage && options.allowedChats.has(update.message?.chat?.id)) {
-          if (!options.editorial || !startEditorialPreview(update.message, options, signal)) {
+          if (options.review?.isReply(update.message)) {
+            options.review.reply(update.message, signal).catch(() => log('No se pudo responder la revisión.'));
+          } else if (!options.editorial || !startEditorialPreview(update.message, options, signal)) {
             await deliverIntakeReply(update, options, signal);
           }
         }

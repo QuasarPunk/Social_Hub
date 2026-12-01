@@ -1,5 +1,12 @@
 # Traspaso de Social Hub 0.1
 
+## Review Hub operativo en el bot oficial
+
+- El operador validó el Editorial Bridge en producción y dio por concluida la etapa editorial. Autorizó Review Hub sobre `main`. El relay oficial muestra las cuatro acciones sobre cada borrador base. La edición guarda el texto literal. La regeneración usa perfil, versión vigente e instrucciones de cambio. La aprobación y el descarte cierran la revisión, sin distribución.
+- Cada acción verifica autor, captura y versión. El lote original queda intacto y el directorio `/data/alt-drafts/review` conserva versiones, solicitudes de respuesta y decisiones. El despliegue recreó solo el relay. Se preservó la imagen local `social-hub-main-relay:pre-review-hub` para reversión y se conservaron volúmenes y workflows publicados. [Review Hub](review-hub.md)
+- Pasaron 75 pruebas de Node.js y el smoke aislado de SH-01/02/03 con n8n 2.48.6. El chequeo del relay principal confirmó polling, conectividad interna, perfiles y Gemini. Una regeneración ficticia en almacenamiento efímero verificó Gemini real, versión persistida y teclado renovado con Telegram simulado.
+- Próximo paso: el operador verifica las cuatro acciones en `@YourSocialHub_bot`. Después de validar Review Hub, simplificar Telegram con apertura automática de capturas, consentimiento de IA persistente y configurable en vez de la línea temporal, cierre automático o mediante botón y generación automática de borradores. Los comandos seguirán como herramientas opcionales. Los conectores de distribución quedan pendientes.
+
 ## Editorial Bridge oficial en producción
 
 - El operador aprobó la calidad editorial con pruebas reales de Ecoaldea Lamat y QuasarPunk en Telegram. `dev/social-hub-alt` se integró en `main`. El desarrollo sigue directamente en `main` con commits incrementales y verificados.

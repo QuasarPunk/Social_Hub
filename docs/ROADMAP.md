@@ -26,11 +26,13 @@ Los perfiles actuales son materiales de referencia del prototipo. La futura apli
 | 2. Telegram | Conexión del bot con la infraestructura | Completada |
 | 3. Recepción | Captura y almacenamiento de texto, imágenes y audio | Completada |
 | 4. Clasificación | Identificación del proyecto y perfil editorial | Completada |
-| 5. IA | Generación de borradores con Editorial Bridge | Calidad aprobada |
-| 6. Review Hub | Editar, regenerar, aprobar o descartar desde Telegram | Pendiente de autorización |
+| 5. IA | Generación de borradores con Editorial Bridge | Validada en producción |
+| 6. Review Hub | Editar, regenerar, aprobar o descartar desde Telegram | En validación humana |
 | 7. Validación | Flujo integral probado y documentado | Pendiente |
 
 SH-03 usa el Editorial Bridge. La captura multimodal y la mejora editorial conservan sus referencias técnicas históricas 4.1 y 5.1. [Motor editorial](editorial-drafts.md)
+
+Después de validar Review Hub, simplificar la captura en Telegram. Abrir capturas automáticamente, incorporar autorización persistente y configurable de IA en reemplazo de `Gemini: texto ficticio`, cerrar capturas automáticamente o por botón y generar borradores automáticamente. Los comandos seguirán disponibles como herramientas opcionales.
 
 El proveedor debe entender instrucciones naturales, usar la identidad, misión, valores y voz de cada perfil y producir publicaciones creativas, fieles y aprovechables con mínima intervención. La calidad percibida por el operador es un criterio obligatorio de aceptación.
 

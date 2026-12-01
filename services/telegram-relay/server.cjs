@@ -256,6 +256,10 @@ if (require.main === module) {
       options.editorial = createEditorialEngine({
         records: options.records, drafts: '/data/alt-drafts', bridge,
       });
+      options.review = require('./review.cjs').createReview({
+        ...options, expectedBot, drafts: '/data/alt-drafts', history: '/data/alt-drafts/review',
+        revise: bridge.revise, log: console.log,
+      });
     }
     let lastPoll;
     let pollingFailed = false;

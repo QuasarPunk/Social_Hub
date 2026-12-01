@@ -13,7 +13,7 @@ function telegramChunks(text) {
   return [...chunks, text];
 }
 
-function startEditorialPreview(message, { capture, editorial, callTelegram, expectedBot, log }, stop) {
+function startEditorialPreview(message, { capture, editorial, review, callTelegram, expectedBot, log }, stop) {
   const command = typeof message.text === 'string'
     && message.text.match(/^\/borrador(?:@([A-Za-z0-9_]+))?(?:\s+(\S+))?\s*$/i);
   if (!command) return false;
@@ -63,7 +63,8 @@ function startEditorialPreview(message, { capture, editorial, callTelegram, expe
       return;
     }
     if (result.drafts[0]?.platform === 'base') {
-      for (const chunk of telegramChunks(result.drafts[0].text)) await reply(chunk);
+      if (review) await review.show(id, chat_id, user, stop);
+      else for (const chunk of telegramChunks(result.drafts[0].text)) await reply(chunk);
       return;
     }
     const draft = platform ? result.drafts.find(item => item.platform === platform) : result.drafts[0];
