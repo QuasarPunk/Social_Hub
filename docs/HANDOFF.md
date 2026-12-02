@@ -1,11 +1,17 @@
 # Traspaso de Social Hub 0.1
 
+## Alta del primer destino privado
+
+- Se comprobó que el relay oficial estaba activo y no se encontró el identificador del destino en los logs ni en capturas, sesiones o recibos. El polling solo deriva a captura los mensajes de chats ya autorizados.
+- Se ejecutó `scripts/configure-telegram-destination.cjs` con el enlace que aportó el operador. Telegram confirmó la identidad del grupo privado y los permisos de publicación del bot. Social Publisher reconoció el destino activo para Lamat y QuasarPunk. La configuración real quedó en el archivo local fuera de Git. El asistente se conserva para futura reutilización en Connection Manager. [Procedimiento](social-publisher.md#conectar-un-destino-privado-de-prueba)
+
 ## Social Publisher con Telegram
 
 - El operador aprobó la gestión editorial, el flujo conversacional y las referencias de estilo. Telegram First y Zero Install orientan las operaciones esenciales de 0.1. Las Mini Apps quedan para 0.2 y la plataforma comercial multiusuario para 1.0. [Dirección de producto](ROADMAP.md)
 - En el bot oficial, aprobar congela la versión y abre el menú de destinos. El usuario selecciona y confirma por separado. La distribución usa texto exacto y, si se activa **Incluir fotos**, reutiliza los archivos de foto del bot. El envío no consulta a Gemini. Los recibos por destino persisten en `/data/alt-drafts/publisher`. Los reintentos saltan partes aceptadas y destinos inciertos.
 - Pasaron 81 pruebas de Node.js y el smoke aislado de n8n 2.48.6. Se recreó solo el relay oficial con `scripts/start-telegram-main.ps1`. Se verificaron polling, receptor único, SH-01/02/03 y volumen de historial. La imagen previa quedó disponible como `social-hub-main-relay:pre-publisher`. La validación no envió mensajes a destinos reales.
-- El archivo local `destinations.json` está pendiente de configurar con un supergrupo o canal privado elegido por el operador. Próximo paso: prueba real de texto y fotos en ese destino y aprobación humana antes de Profile Manager conversacional. Connection Manager, los demás conectores y los modos asistidos siguen pendientes. [Conectar y probar un destino](social-publisher.md#conectar-un-destino-privado-de-prueba)
+- Validación humana confirmada: el operador aprobó el circuito editorial y de publicación en producción tras distribuir publicaciones en el grupo privado de pruebas. Confirmó excelente calidad editorial, respuesta percibida rápida y una experiencia conversacional satisfactoria. La latencia no se midió en esta prueba y el operador no desglosó qué formatos publicó.
+- Próxima etapa: Profile Manager conversacional. Connection Manager, los demás conectores y los modos asistidos siguen pendientes. [Validación](social-publisher.md#validación)
 
 ## Referencias de estilo en los perfiles activos
 

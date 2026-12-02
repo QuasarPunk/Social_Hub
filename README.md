@@ -4,7 +4,7 @@
 
 Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
 
-> **Estado:** Social Hub 0.1 · Gestión editorial aprobada · Social Publisher con Telegram en validación humana
+> **Estado:** Social Hub 0.1 · Gestión editorial y Social Publisher con Telegram aprobados en producción · Profile Manager conversacional es la próxima etapa
 
 ## ¿Qué es Social Hub?
 
@@ -313,4 +313,4 @@ La validación real con prompt 2.1 reprodujo la instrucción del usuario como te
 
 ---
 
-**Estado actual:** la experiencia editorial y Review Hub quedaron aprobados por el operador. Social Publisher espera la prueba en un destino privado.
+**Estado actual:** el operador confirmó la calidad editorial, la experiencia conversacional y la distribución real en un grupo privado de Telegram. Profile Manager conversacional sigue como próxima etapa. [Validación de Social Publisher](docs/social-publisher.md#validación)

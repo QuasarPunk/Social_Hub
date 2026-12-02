@@ -47,8 +47,8 @@ Esta organización orienta el desarrollo incremental. Los perfiles de referencia
 | Review Hub | Completado y aprobado |
 | Automatización conversacional | Completada y aprobada |
 | Referencias editoriales por proyecto | Completadas y aprobadas |
-| Social Publisher con Telegram | En validación humana |
-| Profile Manager conversacional | Siguiente etapa tras validar Social Publisher |
+| Social Publisher con Telegram | Completado y aprobado en producción |
+| Profile Manager conversacional | Siguiente etapa |
 | Connection Manager desde Telegram | Pendiente |
 | Incorporación progresiva de conectores sociales | Pendiente |
 | Validación integral de Social Hub 0.1 | Pendiente |

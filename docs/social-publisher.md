@@ -26,6 +26,14 @@ Ejemplo ficticio:
 ]
 ```
 
+En Windows, el asistente local también acepta el enlace privado a un mensaje o un ID negativo de Bot API y verifica el chat y la membresía del bot antes de guardar. Ejemplo con un destino ficticio:
+
+```powershell
+node scripts/configure-telegram-destination.cjs 'https://t.me/c/1234567890/42' 'Canal privado de prueba' lamat quasarpunk
+```
+
+Usa `getMe`, `getChat` y `getChatMember` desde el relay activo. Solo guarda el destino si coinciden el nombre del chat y los permisos esperados. Después verifica el menú de cada proyecto con Telegram simulado. El polling sigue activo y la configuración no publica mensajes. El asistente queda disponible para reutilizarlo en Connection Manager. Un reenvío común desde un grupo puede omitir el identificador de origen.
+
 En tu chat privado con el bot, enviá una consigna ficticia de Lamat, revisá el borrador y tocá **Aprobar**. Seleccioná el destino de prueba y confirmá con **Publicar (1)**. Para probar fotos, enviá primero las imágenes, agregá el texto durante la captura y tocá **Generar publicación**. En la selección, activá **Incluir fotos** antes de confirmar.
 
 ## Resultados, reintentos y recuperación
@@ -33,3 +41,8 @@ En tu chat privado con el bot, enviá una consigna ficticia de Lamat, revisá el
 El relay registra el resultado por destino y los IDs de mensajes aceptados en `/data/alt-drafts/publisher`. Incluí ese directorio en los respaldos del volumen editorial. **Reintentar fallidos** reanuda solo los envíos rechazados de forma confirmada o todavía pendientes de intentar. Las partes ya aceptadas y los destinos completados se conservan. Tras un timeout, una respuesta inválida o un reinicio durante un envío, revisá el destino directamente. El relay conserva la incertidumbre y evita el reenvío. Los borradores y la aprobación previa quedan intactos.
 
 Esta versión distribuye a grupos o canales de Telegram por API oficial. La selección de fotos es por conjunto. Quedan pendientes las modalidades asistidas, los conectores externos, la configuración gráfica y un historial navegable. Para revertir el despliegue, restaurá la imagen local anterior del relay con sus overlays y montajes habituales. Conservá el volumen con recibos y decisiones.
+
+## Validación
+
+- **Automatizada.** La suite de Node.js y el smoke aislado de n8n 2.48.6 verificaron el circuito con Telegram simulado. Se cubrieron texto, fotos, selección múltiple, cancelación, persistencia, envíos parciales, reintentos y prevención de duplicados.
+- **Humana en producción.** El operador confirmó la distribución exitosa de publicaciones en un grupo privado de prueba y aprobó el flujo editorial y de publicación. Destacó la calidad editorial, la baja latencia percibida y la experiencia conversacional. Su confirmación no desglosó formatos ni incluyó mediciones de latencia.
