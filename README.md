@@ -1,8 +1,10 @@
 # Social Hub
 
-**Sistema inteligente y autohospedado de gestión de contenidos para redes sociales**
+**Social Hub — Tu community manager y gestor de redes sociales, directamente en Telegram.**
 
-> **Estado:** Social Hub 0.1 · Editorial Bridge validado en producción · Review Hub en validación humana
+Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
+
+> **Estado:** Social Hub 0.1 · Gestión editorial aprobada · Social Publisher con Telegram en validación humana
 
 ## ¿Qué es Social Hub?
 
@@ -10,9 +12,14 @@ Social Hub es un proyecto para centralizar y automatizar progresivamente la prod
 
 El sistema prioriza herramientas autohospedables, software libre cuando sea posible, costos operativos bajos y una arquitectura modular que pueda ampliarse por etapas.
 
+La estrategia es **Telegram First, pero no Telegram Only**. La conversación es la entrada habitual y los menús ayudan cuando hay decisiones que tomar. Las próximas Mini Apps de Telegram ofrecerán interfaces gráficas para tareas administrativas. [Hoja de ruta](docs/ROADMAP.md) · [Publicar en Telegram](docs/social-publisher.md)
+
 ## Principios de desarrollo
 
 - **Free First.** Priorizamos software libre y alternativas gratuitas, tanto locales como remotas.
+- **Zero Install y Telegram First.** Las operaciones esenciales estarán disponibles en Telegram sin instalar una aplicación propia.
+- **AI First e Interface Agnostic.** Los proveedores interpretan y generan contenido, y la lógica del producto se comparte entre interfaces.
+- **Human Approval y Progressive Complexity.** La distribución requiere confirmación del usuario. Las opciones avanzadas aparecen cuando hacen falta.
 - **Product First.** Priorizamos resultados útiles y observables.
 - **Agent Agnostic y documentación viva.** Codex, OpenCode y otros agentes pueden continuar a partir del repositorio y su [traspaso](docs/HANDOFF.md).
 - **Automation First y main estable.** Probamos con fixtures y simulaciones en desarrollo antes de integrar.
@@ -157,7 +164,7 @@ La instalación principal usa el Telegram Relay como único receptor y SH-01 com
 | **3. Recepción** | Captura y almacenamiento de texto, imágenes y audio | **Completada** |
 | **4. Clasificación** | Identificación del proyecto y perfil editorial | **Completada** |
 | **5. IA** | Generación de borradores con Editorial Bridge | **Calidad aprobada** |
-| **6. Review Hub** | Editar, regenerar, aprobar o descartar desde Telegram | **En validación humana** |
+| **6. Review Hub** | Regenerar, aprobar o descartar desde Telegram | **Aprobada** |
 | **7. Validación** | Pruebas integrales, manejo de errores y documentación | Pendiente |
 
 La [hoja de ruta oficial](docs/ROADMAP.md) define la estrategia de IA, la aplicación instalable de Windows para 0.2 y el horizonte distribuible de 1.0 con modalidades Free, Premium y BYOK.
@@ -197,7 +204,7 @@ Una nota de voz puede identificar un proyecto por su nombre o por un alias de vo
 
 SH-03 genera borradores en español desde registros `CLASSIFIED`, sus perfiles y sus materiales. El proveedor local selecciona fragmentos de la fuente y el motor escribe un lote `DRAFT` para los destinos habilitados. El bot de desarrollo muestra una vista previa con `/borrador`. La incidencia de la vista previa quedó resuelta y la generación real se validó en `@Test_Social_Hub_bot`; el despliegue en producción sigue pendiente. [Contrato, proveedores y verificación](docs/editorial-drafts.md)
 
-Social Hub es un orquestador de IA y redes sociales. El Editorial Bridge usa perfiles Markdown sintetizados, Gemini API Free y una publicación base reutilizable. En Telegram, una solicitud natural inicia la generación con el permiso de IA activado. Review Hub ofrece aprobar, regenerar o descartar. La edición manual está prevista para escritorio y Social Publisher espera validación humana. [Editorial Bridge](docs/editorial-drafts.md#editorial-bridge) · [Review Hub](docs/review-hub.md)
+El Editorial Bridge usa perfiles Markdown sintetizados, Gemini API Free y una publicación base reutilizable. En Telegram, una solicitud natural inicia la generación con el permiso de IA activado. Review Hub ofrece aprobar, regenerar o descartar. Social Publisher permite seleccionar destinos y confirmar el envío de la versión aprobada. [Editorial Bridge](docs/editorial-drafts.md#editorial-bridge) · [Review Hub](docs/review-hub.md) · [Social Publisher](docs/social-publisher.md)
 
 ### Etapa 5.1 — Calidad editorial
 
@@ -306,4 +313,4 @@ La validación real con prompt 2.1 reprodujo la instrucción del usuario como te
 
 ---
 
-**Estado actual:** la calidad editorial del puente quedó aprobada con pruebas reales de Lamat y QuasarPunk en Telegram. Review Hub sigue pendiente.
+**Estado actual:** la experiencia editorial y Review Hub quedaron aprobados por el operador. Social Publisher espera la prueba en un destino privado.

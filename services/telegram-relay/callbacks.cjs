@@ -58,7 +58,9 @@ async function handleCallback(query, options, signal) {
   if (typeof query.id !== 'string' || !query.id) return;
   let text;
   try {
-    if (options.review && typeof query.data === 'string' && query.data.startsWith('rv:')) {
+    if (options.publisher && typeof query.data === 'string' && query.data.startsWith('pub:')) {
+      text = await options.publisher.press(query, signal);
+    } else if (options.review && typeof query.data === 'string' && query.data.startsWith('rv:')) {
       text = await options.review.press(query, signal);
     } else if (options.capture && /^mc:mm-[a-f0-9]{20}$/.test(query.data ?? '')) {
       text = options.capture.finish(query.message?.chat?.id, query.from?.id, query.data.slice(3))

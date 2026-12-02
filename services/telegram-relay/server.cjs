@@ -180,12 +180,18 @@ function telegramCaller(botToken, fetchTelegram = fetch) {
     const signal = stop ? AbortSignal.any([stop, timeout]) : timeout;
     const response = await requestTelegram(fetchTelegram, botToken, method, payload, signal);
     if (!response.ok) {
-      await response.body?.cancel();
       if (method === 'getUpdates' && response.status === 409) throw new Error('telegram_consumer_conflict');
-      throw new Error('telegram_http_error');
+      const body = await response.json().catch(() => null);
+      const error = new Error('telegram_http_error');
+      error.definiteRejection = response.status >= 400 && response.status < 500 && body?.ok === false;
+      throw error;
     }
     const body = await response.json();
-    if (body?.ok !== true) throw new Error('telegram_rejected');
+    if (body?.ok !== true) {
+      const error = new Error('telegram_rejected');
+      error.definiteRejection = body?.ok === false && body.error_code >= 400 && body.error_code < 500;
+      throw error;
+    }
     return body.result;
   };
 }
@@ -262,6 +268,11 @@ if (require.main === module) {
       options.review = require('./review.cjs').createReview({
         ...options, expectedBot, drafts: '/data/alt-drafts', history: '/data/alt-drafts/review',
         revise: bridge.revise, log: console.log,
+        openPublisher: (...args) => options.publisher.open(...args),
+      });
+      options.publisher = require('./publisher.cjs').createPublisher({
+        directory: '/data/alt-drafts/publisher', config: bridgeProfiles + '/destinations.json',
+        approved: options.review.approved, callTelegram: options.callTelegram, log: options.log,
       });
       options.autoDraft = automaticDrafts(options);
     }

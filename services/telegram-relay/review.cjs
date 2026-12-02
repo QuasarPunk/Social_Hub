@@ -11,7 +11,7 @@ const prompts = {
   r: '¿Qué querés cambiar? Respondé con tus instrucciones o usá /cancelar.',
 };
 
-function createReview({ records, drafts, history, capture, revise, callTelegram, expectedBot, log, now = Date.now }) {
+function createReview({ records, drafts, history, capture, revise, openPublisher, callTelegram, expectedBot, log, now = Date.now }) {
   mkdirSync(history, { recursive: true });
   const busy = new Set();
   const timestamp = () => new Date(now()).toISOString();
@@ -57,7 +57,16 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
   }
   async function show(id, chat, user, signal) {
     const state = ownedRecord(id, chat, user) && load(id);
+    if (state?.status === 'APPROVED' && openPublisher) return openPublisher(id, chat, user, signal);
     if (state) return display(state, chat, signal);
+  }
+  function approved(id, chat, user) {
+    const record = ownedRecord(id, chat, user);
+    if (!record) return;
+    const state = load(id);
+    if (state?.status !== 'APPROVED') return;
+    const version = current(state);
+    if (state.decision?.version === version.number) return { record, version };
   }
   async function press(query, signal) {
     const match = callback.exec(query.data);
@@ -74,6 +83,7 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
     if (action === 'a' || action === 'd') {
       const status = action === 'a' ? 'APPROVED' : 'DISCARDED';
       store({ ...state, status, pending: undefined, decision: { action: status, version: Number(number), at: timestamp() } });
+      if (action === 'a' && openPublisher) await openPublisher(id, chat, user, signal);
       return action === 'a' ? 'Publicación aprobada para futura distribución.' : 'Borrador descartado. Su historial se conserva.';
     }
     busy.add(id);
@@ -161,7 +171,7 @@ function createReview({ records, drafts, history, capture, revise, callTelegram,
     reply(input, signal, pending).catch(() => log('No se pudo responder la revisión.'));
     return true;
   }
-  return { show, press, isReply, reply, route };
+  return { show, press, isReply, reply, route, approved };
 }
 
 module.exports = { createReview };
