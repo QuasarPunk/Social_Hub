@@ -6,6 +6,8 @@ const { join } = require('node:path');
 const { loadProjects, classifyRecord } = require('../services/telegram-relay/editorial.cjs');
 const { createProfileManager, createProjectStore } = require('../services/telegram-relay/profile-manager.cjs');
 const { createEditorialBridge } = require('../services/telegram-relay/editorial-bridge.cjs');
+const { createEditorialEngine } = require('../services/telegram-relay/editorial-drafts.cjs');
+const { createPublisher } = require('../services/telegram-relay/publisher.cjs');
 
 test('menú, creación y regeneración conservan el contexto y activan el proyecto recién al aprobar', async t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'sh-profile-manager-'));
@@ -87,4 +89,104 @@ test('menú, creación y regeneración conservan el contexto y activan el proyec
   assert.match(messages.at(-1).text, /Bienvenido/);
   assert.equal(await route('Lamat: una idea nueva'), false);
   assert.equal(projects.has('proyecto-cancelado'), false);
+});
+
+test('edición, recuperación de versión y archivado mantienen el ID y el historial', async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'sh-project-lifecycle-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const catalog = join(__dirname, '..', 'projects');
+  const records = join(root, 'records');
+  const drafts = join(root, 'drafts');
+  fs.mkdirSync(records);
+  fs.mkdirSync(drafts);
+  let projects = loadProjects(catalog);
+  fs.writeFileSync(join(root, 'lamat.md'), '# Perfil ficticio original\n\nEjemplo que se conserva.');
+  const dir = join(root, 'managed');
+  let store = createProjectStore(dir, projects, root);
+  const version = projects.get('lamat').profile_version;
+  const inputs = [];
+  const messages = [];
+  let sent = 0;
+  const callTelegram = async (_, payload) => {
+    if (payload.chat_id < 0) sent++;
+    else messages.push(payload);
+    return { message_id: 12 };
+  };
+  const manager = createProfileManager({
+    directory: join(root, 'wizard'), projects, store, capture: { permitted: () => true },
+    consent: { get: () => true }, callTelegram, log: () => {},
+    provider: { async plan(request) {
+      inputs.push(request.input);
+      assert.match(request.system, /únicamente los cambios/);
+      assert.equal(request.input.markdown, '# Perfil ficticio original\n\nEjemplo que se conserva.');
+      if (inputs.length === 1) return { plan: {
+        name: 'Jardín Ficticio', aliases: ['Jardín Ficticio', 'Jardín de papel'],
+        changes: [{ before: '# Perfil ficticio original', after: '# Jardín Ficticio' }], summary: 'Nuevo nombre y alias.',
+      } };
+      assert.equal(request.input.previous.name, 'Jardín Ficticio');
+      return { plan: { changes: [{ before: 'Ejemplo que se conserva.', after: 'Ejemplo que se conserva.\n\nPreferir textos breves.' }], summary: 'Estilo breve.' } };
+    } },
+  });
+  const actor = { chat: { id: 1 }, from: { id: 1 } };
+  const press = data => manager.press({ data, message: actor, from: actor.from });
+  const route = text => manager.route({ ...actor, text });
+  const key = prefix => messages.at(-1).reply_markup.inline_keyboard.flat()
+    .find(b => b.callback_data.startsWith('pm:' + prefix)).callback_data;
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  await press('pm:consult:lamat');
+  assert.match(messages.at(-1).text, /Ejemplo que se conserva/);
+  await press('pm:edit:lamat');
+  await route('Renombrá y agregá un alias');
+  await tick();
+  const stale = key('approve:');
+  await press(key('revise:'));
+  await route('Preferí textos breves');
+  await tick();
+  assert.equal(projects.get('lamat').name, 'Ecoaldea Lamat');
+  assert.match(await press(stale), /venció/);
+  await press(key('approve:'));
+  assert.equal(projects.get('lamat').name, 'Jardín Ficticio');
+  const record = classifyRecord({ content_id: 'fixture', instruction: 'Jardín de papel: consigna ficticia', type: 'text', user_id: 1 }, projects);
+  assert.equal(record.project_id, 'lamat');
+  assert.equal(record.profile_version, version + 1);
+  fs.writeFileSync(join(records, 'fixture.json'), JSON.stringify(record));
+  const bridge = createEditorialBridge({ profiles: root, consent: { get: () => true }, isArchived: store.isArchived,
+    managedProfile: (id, v) => store.versions(id).find(item => item.profile.profile_version === v)?.markdown,
+    provider: { name: 'gemini', async write({ profile }) {
+      assert.match(profile, /Preferir textos breves/);
+      assert.match(profile, /Ejemplo que se conserva/);
+      return { text: 'Borrador ficticio', model: 'fixture', tokens: {} };
+    } },
+  });
+  const engine = createEditorialEngine({ records, drafts, bridge, isArchived: store.isArchived });
+  assert.equal((await engine.request('fixture')).profile_version, version + 1);
+  await press('pm:edit:lamat');
+  await route('/cancelar');
+  assert.equal(store.get('lamat').profile.profile_version, version + 1);
+  const config = join(root, 'destinations.json');
+  fs.writeFileSync(config, JSON.stringify([{ id: 'fixture', project_id: 'lamat', platform: 'telegram',
+    mode: 'automatic', active: true, name: 'Ficticio', destination_id: -1001 }]));
+  const publisher = createPublisher({ directory: join(root, 'publisher'), config, isArchived: store.isArchived,
+    callTelegram, approved: () => ({ record, version: { number: 1, text: 'Borrador ficticio' } }) });
+  await publisher.open('fixture', 1, 1);
+  await press('pm:archive:lamat');
+  assert.equal(projects.has('lamat'), true);
+  await press(key('archive-ok:'));
+  assert.equal(projects.has('lamat'), false);
+  assert.equal(classifyRecord({ instruction: 'Jardín Ficticio: solicitud' }, projects).status, 'PENDING_CLASSIFICATION');
+  await assert.rejects(engine.request('fixture'), { code: 'project_archived' });
+  assert.match(await publisher.press({ data: 'pub:p:fixture:1', message: actor, from: actor.from }), /archivado/);
+  assert.equal(sent, 0);
+  await press('pm:archived:0');
+  await press(key('restore:'));
+  assert.equal(projects.get('lamat').name, 'Jardín Ficticio');
+  await press('pm:version:lamat:' + version);
+  await press(key('recover:'));
+  await press(key('approve:'));
+  projects = loadProjects(catalog);
+  store = createProjectStore(dir, projects, root);
+  assert.equal(projects.get('lamat').name, 'Ecoaldea Lamat');
+  assert.equal(store.get('lamat').profile.profile_version, version + 2);
+  assert.equal(store.versions('lamat').length, 3);
+  assert.equal((await engine.request('fixture')).profile_version, version + 1);
 });

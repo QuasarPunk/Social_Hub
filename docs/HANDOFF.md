@@ -1,11 +1,19 @@
 # Traspaso de Social Hub 0.1
 
+## PM-02 — Administración inteligente
+
+- El operador aprobó PM-01 en producción en `dec4eb9` tras crear dos proyectos reales. Se adelantó la administración del ciclo de vida a PM-02. PM-03 queda para inteligencia documental y fuentes de referencia.
+- Mis proyectos permite consultar Markdown, editar mediante instrucciones naturales, guardar, recuperar versiones y archivar o restaurar proyectos. Gemini propone reemplazos puntuales verificados por ancla y cambios de metadatos editoriales. Guardar preserva el ID y crea una versión. Las propuestas sucesivas mantienen el contexto y la cancelación protege el perfil vigente.
+- Archivar quita el proyecto del catálogo y bloquea nuevas generaciones y envíos. Las versiones, destinos, borradores y resultados se conservan. Los proyectos administrados se cargan desde el mismo volumen al reiniciar y prevalecen sobre el catálogo base cuando hay una versión administrada. [Procedimiento y almacenamiento](profile-manager.md)
+- Pasaron 83 pruebas de Node.js y el smoke aislado de n8n 2.48.6. Una integración con datos ficticios, Telegram simulado y Gemini real verificó dos ediciones consecutivas, generación con el perfil actualizado, recarga y archivado recuperable. El perfil de prueba se guardó en un contenedor desechable.
+- Se recreó solo el relay oficial. Se verificaron el polling, las rutas internas y la integridad de los dos perfiles administrados mediante SHA-256 antes y después del despliegue. Se conservó la imagen `social-hub-main-relay:pre-pm02` para reversión. Próximo paso: validación del operador antes de PM-03.
+
 ## PM-01 — Fundamentos de Profile Manager
 
 - `/start` y `/menu` abren Crear publicación y Mis proyectos. El flujo textual guarda nombre, contexto, preferencias opcionales y correcciones. Gemini propone Markdown y un resumen. El proyecto entra en el catálogo únicamente después de **Aprobar y crear proyecto**. Las consignas directas siguen disponibles.
 - La configuración, la memoria editorial y los aportes originales se guardan por separado dentro de un registro atómico por proyecto en el volumen editorial. El catálogo se actualiza en memoria y se recarga del volumen al iniciar. Las conversaciones también persisten. Se conservaron Lamat, QuasarPunk y Bitácora. [Procedimiento y respaldo](profile-manager.md)
 - Pasaron 82 pruebas de Node.js y el smoke aislado de n8n 2.48.6. Con Telegram simulado y Gemini real, un contenedor desechable verificó menú, creación, regeneración, aprobación, recarga del catálogo y generación de un borrador desde el perfil nuevo. Los datos de prueba fueron ficticios y efímeros.
-- El despliegue recreó solo el relay oficial. La imagen de reversión se conserva como `social-hub-main-relay:pre-pm01`. Próximo paso: el operador crea un proyecto desde Telegram y confirma que puede generar su primer borrador. PM-02 espera esa aprobación. PM-03 queda pendiente.
+- El despliegue recreó solo el relay oficial. La imagen de reversión se conserva como `social-hub-main-relay:pre-pm01`. El operador confirmó la creación conversacional en producción.
 
 ## Alta del primer destino privado
 

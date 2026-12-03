@@ -64,7 +64,7 @@ async function handleCallback(query, options, signal) {
       text = await options.publisher.press(query, signal);
     } else if (options.review && typeof query.data === 'string' && query.data.startsWith('rv:')) {
       text = query.data.startsWith('rv:r:') && options.profileManager?.active(query.message?.chat?.id, query.from?.id)
-        ? 'Terminá o cancelá la creación del proyecto primero.' : await options.review.press(query, signal);
+        ? 'Terminá o cancelá la operación de perfil primero.' : await options.review.press(query, signal);
     } else if (options.capture && /^mc:mm-[a-f0-9]{20}$/.test(query.data ?? '')) {
       text = options.capture.finish(query.message?.chat?.id, query.from?.id, query.data.slice(3))
         ? 'Preparando la publicación.' : 'Esta captura ya se cerró o no te corresponde.';

@@ -4,9 +4,9 @@
 
 Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
 
-> **Estado:** Social Hub 0.1 · Gestión editorial y Social Publisher aprobados en producción · Profile Manager PM-01 en validación humana
+> **Estado:** Social Hub 0.1 · Social Publisher y PM-01 aprobados en producción · PM-02 en validación humana
 
-En Telegram, `/menu` abre **Mis proyectos** y la creación guiada. Podés seguir enviando consignas directamente. [Profile Manager](docs/profile-manager.md)
+En Telegram, `/menu` abre **Mis proyectos**. Podés crear un proyecto, consultar o editar su perfil, recuperar una versión anterior y archivar o recuperar proyectos. Las consignas directas siguen disponibles. [Profile Manager](docs/profile-manager.md)
 
 ## ¿Qué es Social Hub?
 

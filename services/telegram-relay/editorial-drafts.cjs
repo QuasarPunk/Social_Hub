@@ -360,7 +360,7 @@ function hashtagsFor(profile, fragments) {
   }).slice(0, 6);
 }
 
-function createEditorialEngine({ records, drafts, incoming, provider, bridge, vision = false, wait, now = Date.now }) {
+function createEditorialEngine({ records, drafts, incoming, provider, bridge, isArchived = () => false, vision = false, wait, now = Date.now }) {
   const running = new Map();
   const readDraft = id => readRecord(drafts, id);
 
@@ -448,11 +448,13 @@ function createEditorialEngine({ records, drafts, incoming, provider, bridge, vi
   async function request(contentId, stop) {
     if (typeof contentId !== 'string' || !idPattern.test(contentId)) throw new EditorialError('invalid_content_id', 400);
     const saved = readDraft(contentId);
+    if (saved && isArchived(saved.project_id)) throw new EditorialError('project_archived', 409);
     if (saved) return saved;
     if (running.has(contentId)) return running.get(contentId);
     if (running.size && !bridge) throw new EditorialError('editorial_busy', 503);
     const record = readRecord(records, contentId);
     if (!record || record.content_id !== contentId) throw new EditorialError('content_not_found', 404);
+    if (isArchived(record.project_id)) throw new EditorialError('project_archived', 409);
     const job = generate(record, stop);
     running.set(contentId, job);
     try { return await job; } finally { running.delete(contentId); }

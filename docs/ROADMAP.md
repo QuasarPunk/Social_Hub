@@ -48,9 +48,9 @@ Esta organización orienta el desarrollo incremental. Los perfiles de referencia
 | Automatización conversacional | Completada y aprobada |
 | Referencias editoriales por proyecto | Completadas y aprobadas |
 | Social Publisher con Telegram | Completado y aprobado en producción |
-| PM-01 · Fundamentos y creación conversacional | En validación humana |
-| PM-02 · Inteligencia documental y fuentes de referencia | Pendiente de aprobación de PM-01 |
-| PM-03 · Administración, actualización y eliminación de perfiles | Pendiente |
+| PM-01 · Creación conversacional de proyectos | Completado y aprobado en producción |
+| PM-02 · Administración inteligente de proyectos | En validación humana |
+| PM-03 · Inteligencia documental y fuentes de referencia | Pendiente de aprobación de PM-02 |
 | Connection Manager desde Telegram | Pendiente |
 | Incorporación progresiva de conectores sociales | Pendiente |
 | Validación integral de Social Hub 0.1 | Pendiente |

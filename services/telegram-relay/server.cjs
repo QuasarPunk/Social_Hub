@@ -262,11 +262,13 @@ if (require.main === module) {
       const { createConsent, automaticDrafts } = require('./conversation.cjs');
       options.consent = createConsent('/data/alt-drafts/consent');
       const { createProjectStore, createProfileManager } = require('./profile-manager.cjs');
-      const store = createProjectStore('/data/alt-drafts/projects', options.projects);
+      const store = createProjectStore('/data/alt-drafts/projects', options.projects, bridgeProfiles);
       const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles,
-        provider, consent: options.consent, managedProfile: id => store.get(id)?.markdown });
+        provider, consent: options.consent, isArchived: store.isArchived,
+        managedProfile: (id, version) => store.get(id) &&
+          store.versions(id).find(item => item.profile.profile_version === version)?.markdown });
       options.editorial = createEditorialEngine({
-        records: options.records, drafts: '/data/alt-drafts', bridge,
+        records: options.records, drafts: '/data/alt-drafts', bridge, isArchived: store.isArchived,
       });
       options.review = require('./review.cjs').createReview({
         ...options, expectedBot, drafts: '/data/alt-drafts', history: '/data/alt-drafts/review',
@@ -275,7 +277,7 @@ if (require.main === module) {
       });
       options.publisher = require('./publisher.cjs').createPublisher({
         directory: '/data/alt-drafts/publisher', config: bridgeProfiles + '/destinations.json',
-        approved: options.review.approved, callTelegram: options.callTelegram, log: options.log,
+        approved: options.review.approved, isArchived: store.isArchived, callTelegram: options.callTelegram, log: options.log,
       });
       options.profileManager = createProfileManager({
         ...options, expectedBot, directory: '/data/alt-drafts/profile-conversations', store, provider,

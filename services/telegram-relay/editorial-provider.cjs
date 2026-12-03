@@ -3,7 +3,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const editorialCodes = new Set([
   'content_not_classified', 'content_not_found', 'editorial_busy', 'invalid_capture_contract',
   'invalid_content_id', 'invalid_editorial_profile', 'invalid_provider_response', 'no_editorial_facts',
-  'no_supported_platforms', 'provider_auth', 'provider_consent_required', 'provider_quota', 'provider_rejected_input', 'provider_timeout',
+  'no_supported_platforms', 'project_archived', 'provider_auth', 'provider_consent_required', 'provider_quota', 'provider_rejected_input', 'provider_timeout',
   'provider_unavailable', 'editorial_markdown_missing',
 ]);
 
