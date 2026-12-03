@@ -140,4 +140,4 @@ function saveRecord(directory, record, createOnly) {
   atomicWrite(join(directory, record.content_id + '.json'), JSON.stringify(record, null, 2) + '\n', createOnly);
 }
 
-module.exports = { slug, loadProjects, classifyRecord, classifiedRecord, readRecord, saveRecord, atomicWrite };
+module.exports = { slug, normalize, loadProjects, classifyRecord, classifiedRecord, readRecord, saveRecord, atomicWrite };

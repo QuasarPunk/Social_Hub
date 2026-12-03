@@ -1,5 +1,12 @@
 # Traspaso de Social Hub 0.1
 
+## PM-01 — Fundamentos de Profile Manager
+
+- `/start` y `/menu` abren Crear publicación y Mis proyectos. El flujo textual guarda nombre, contexto, preferencias opcionales y correcciones. Gemini propone Markdown y un resumen. El proyecto entra en el catálogo únicamente después de **Aprobar y crear proyecto**. Las consignas directas siguen disponibles.
+- La configuración, la memoria editorial y los aportes originales se guardan por separado dentro de un registro atómico por proyecto en el volumen editorial. El catálogo se actualiza en memoria y se recarga del volumen al iniciar. Las conversaciones también persisten. Se conservaron Lamat, QuasarPunk y Bitácora. [Procedimiento y respaldo](profile-manager.md)
+- Pasaron 82 pruebas de Node.js y el smoke aislado de n8n 2.48.6. Con Telegram simulado y Gemini real, un contenedor desechable verificó menú, creación, regeneración, aprobación, recarga del catálogo y generación de un borrador desde el perfil nuevo. Los datos de prueba fueron ficticios y efímeros.
+- El despliegue recreó solo el relay oficial. La imagen de reversión se conserva como `social-hub-main-relay:pre-pm01`. Próximo paso: el operador crea un proyecto desde Telegram y confirma que puede generar su primer borrador. PM-02 espera esa aprobación. PM-03 queda pendiente.
+
 ## Alta del primer destino privado
 
 - Se comprobó que el relay oficial estaba activo y no se encontró el identificador del destino en los logs ni en capturas, sesiones o recibos. El polling solo deriva a captura los mensajes de chats ya autorizados.

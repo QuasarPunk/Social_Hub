@@ -331,7 +331,8 @@ function createCapture(options) {
     }
   }
 
-  return { ingest, markNotice, tick, permitted, pending, finish };
+  return { ingest, markNotice, tick, permitted, pending, finish,
+    active: (chat, user) => !!readState(actor(chat, user)).active };
 }
 
 function httpTranscriber(url, fetchAudio = fetch) {

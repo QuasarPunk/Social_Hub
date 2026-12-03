@@ -58,10 +58,13 @@ async function handleCallback(query, options, signal) {
   if (typeof query.id !== 'string' || !query.id) return;
   let text;
   try {
-    if (options.publisher && typeof query.data === 'string' && query.data.startsWith('pub:')) {
+    if (options.profileManager && typeof query.data === 'string' && query.data.startsWith('pm:')) {
+      text = await options.profileManager.press(query, signal);
+    } else if (options.publisher && typeof query.data === 'string' && query.data.startsWith('pub:')) {
       text = await options.publisher.press(query, signal);
     } else if (options.review && typeof query.data === 'string' && query.data.startsWith('rv:')) {
-      text = await options.review.press(query, signal);
+      text = query.data.startsWith('rv:r:') && options.profileManager?.active(query.message?.chat?.id, query.from?.id)
+        ? 'Terminá o cancelá la creación del proyecto primero.' : await options.review.press(query, signal);
     } else if (options.capture && /^mc:mm-[a-f0-9]{20}$/.test(query.data ?? '')) {
       text = options.capture.finish(query.message?.chat?.id, query.from?.id, query.data.slice(3))
         ? 'Preparando la publicación.' : 'Esta captura ya se cerró o no te corresponde.';
@@ -109,6 +112,8 @@ async function pollCallbacks(options, signal) {
         if (update.callback_query) await handleCallback(update.callback_query, options, signal);
         if (dispatchMessage && options.allowedChats.has(update.message?.chat?.id)) {
           const handled = await handleConsent(update.message, options, signal)
+            || (options.review?.isReply?.(update.message) && await options.review.route(update.message, signal))
+            || await options.profileManager?.route(update.message, signal)
             || await options.review?.route(update.message, signal);
           if (!handled && (!options.editorial || !startEditorialPreview(update.message, options, signal))) {
             await deliverIntakeReply(update, options, signal);

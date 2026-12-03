@@ -171,7 +171,8 @@ function createReview({ records, drafts, history, capture, revise, openPublisher
     reply(input, signal, pending).catch(() => log('No se pudo responder la revisión.'));
     return true;
   }
-  return { show, press, isReply, reply, route, approved };
+  return { show, press, isReply, reply, route, approved,
+    hasPending: (chat, user) => pendingFor(chat, user).some(state => state.pending.action === 'r') };
 }
 
 module.exports = { createReview };

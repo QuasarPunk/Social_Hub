@@ -261,7 +261,10 @@ if (require.main === module) {
       const provider = geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL });
       const { createConsent, automaticDrafts } = require('./conversation.cjs');
       options.consent = createConsent('/data/alt-drafts/consent');
-      const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles, provider, consent: options.consent });
+      const { createProjectStore, createProfileManager } = require('./profile-manager.cjs');
+      const store = createProjectStore('/data/alt-drafts/projects', options.projects);
+      const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles,
+        provider, consent: options.consent, managedProfile: id => store.get(id)?.markdown });
       options.editorial = createEditorialEngine({
         records: options.records, drafts: '/data/alt-drafts', bridge,
       });
@@ -273,6 +276,9 @@ if (require.main === module) {
       options.publisher = require('./publisher.cjs').createPublisher({
         directory: '/data/alt-drafts/publisher', config: bridgeProfiles + '/destinations.json',
         approved: options.review.approved, callTelegram: options.callTelegram, log: options.log,
+      });
+      options.profileManager = createProfileManager({
+        ...options, expectedBot, directory: '/data/alt-drafts/profile-conversations', store, provider,
       });
       options.autoDraft = automaticDrafts(options);
     }
