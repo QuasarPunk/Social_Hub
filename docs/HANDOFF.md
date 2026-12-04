@@ -1,12 +1,20 @@
 # Traspaso de Social Hub 0.1
 
+## PM-03 — Inteligencia documental y referencias
+
+- El operador aprobó PM-02 en producción en `6d94641`. PM-03 quedó desplegado en el relay de `@YourSocialHub_bot` y espera validación humana. Connection Manager queda pendiente de esa aprobación.
+- La biblioteca mantiene originales, estados y texto extraído en `/data/alt-drafts/profile-references`. Las referencias de creación se vinculan al proyecto al aprobarlo. Las actualizaciones de proyectos activos usan la propuesta, las correcciones y las versiones de PM-02. Eliminar una referencia la retira de la biblioteca y conserva el archivo local y el perfil aprobado. Editorial Bridge sigue recibiendo el Markdown vigente.
+- Pasaron 85 pruebas con `node --test tests/*.test.cjs`. La integración simulada verificó creación con PDF y Markdown, permiso revocable, selección de referencias, enriquecimiento, aprobación, borrador con perfil actualizado, cancelación y recarga. El smoke aislado de n8n 2.48.6 verificó SH-01/02/03, captura y clasificación con Telegram simulado.
+- En contenedores efímeros, Gemini Free `gemini-3.5-flash-lite` extrajo marcadores de un PDF textual, un PDF escaneado, un PNG y un JPEG ficticios. También sintetizó el dato de un DOCX y la preferencia estilística de un Markdown. Se comprobó lectura de TXT y Markdown UTF-8, extracción local DOCX, una página pública y transcripción local de voz en WAV y OGG/Opus. Estas son pruebas técnicas. Las conversaciones reales de PM-03 quedan a cargo de la validación del operador. [Formatos y recorrido de validación](profile-manager.md#pm-03--referencias-de-proyecto)
+- El despliegue recreó solo el relay con `scripts/start-telegram-main.ps1`. Las huellas de los perfiles locales y administrados coincidieron antes y después. El chequeo `scripts/check-telegram-dev.cjs` desde el relay confirmó polling, n8n, SH-01/02/03, transcriptor y acceso a Gemini. Para volver a PM-02, etiquetá `social-hub-main-relay:pre-pm03` como `social_hub-telegram-relay:latest` y volvé a ejecutar el script de arranque sin eliminar volúmenes.
+
 ## PM-02 — Administración inteligente
 
 - El operador aprobó PM-01 en producción en `dec4eb9` tras crear dos proyectos reales. Se adelantó la administración del ciclo de vida a PM-02. PM-03 queda para inteligencia documental y fuentes de referencia.
 - Mis proyectos permite consultar Markdown, editar mediante instrucciones naturales, guardar, recuperar versiones y archivar o restaurar proyectos. Gemini propone reemplazos puntuales verificados por ancla y cambios de metadatos editoriales. Guardar preserva el ID y crea una versión. Las propuestas sucesivas mantienen el contexto y la cancelación protege el perfil vigente.
 - Archivar quita el proyecto del catálogo y bloquea nuevas generaciones y envíos. Las versiones, destinos, borradores y resultados se conservan. Los proyectos administrados se cargan desde el mismo volumen al reiniciar y prevalecen sobre el catálogo base cuando hay una versión administrada. [Procedimiento y almacenamiento](profile-manager.md)
 - Pasaron 83 pruebas de Node.js y el smoke aislado de n8n 2.48.6. Una integración con datos ficticios, Telegram simulado y Gemini real verificó dos ediciones consecutivas, generación con el perfil actualizado, recarga y archivado recuperable. El perfil de prueba se guardó en un contenedor desechable.
-- Se recreó solo el relay oficial. Se verificaron el polling, las rutas internas y la integridad de los dos perfiles administrados mediante SHA-256 antes y después del despliegue. Se conservó la imagen `social-hub-main-relay:pre-pm02` para reversión. Próximo paso: validación del operador antes de PM-03.
+- Se recreó solo el relay oficial. Se verificaron el polling, las rutas internas y la integridad de los dos perfiles administrados mediante SHA-256 antes y después del despliegue. Se conservó la imagen `social-hub-main-relay:pre-pm02` para reversión. El operador aprobó PM-02 en producción.
 
 ## PM-01 — Fundamentos de Profile Manager
 

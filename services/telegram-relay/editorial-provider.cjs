@@ -118,7 +118,7 @@ function geminiProvider({ key, model = 'gemini-3.5-flash-lite', timeoutMs = 3000
         throw new EditorialError('provider_unavailable', 503);
       }
     },
-    async plan({ system, input, schema }, stop) {
+    async plan({ system, input, schema, attachments = [] }, stop) {
       // Gemini accepts a subset of JSON Schema. The engine still validates all limits.
       const responseJsonSchema = JSON.parse(JSON.stringify(schema, (field, value) => {
         if (['uniqueItems', 'minLength', 'maxLength'].includes(field)) return undefined;
@@ -127,7 +127,8 @@ function geminiProvider({ key, model = 'gemini-3.5-flash-lite', timeoutMs = 3000
       }));
       const response = await call(base + ':generateContent', { method: 'POST', body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) },
+          ...attachments.map(inlineData => ({ inlineData }))] }],
         generationConfig: { responseMimeType: 'application/json', responseJsonSchema, maxOutputTokens: 4096 },
       }) }, stop);
       const candidate = response?.candidates?.[0];

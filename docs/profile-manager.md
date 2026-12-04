@@ -19,4 +19,31 @@ En **Mis proyectos**, elegí un proyecto y tocá **Editar perfil**. Describí lo
 
 **Eliminar proyecto** pide confirmación y lo archiva de manera recuperable. El proyecto sale del catálogo de clasificación y se bloquean sus nuevas generaciones y envíos. **Proyectos archivados** permite recuperarlo sin duplicarlo. Los datos locales y los mensajes ya distribuidos se conservan.
 
-Las operaciones de perfil se mantienen separadas de la captura editorial y de Review Hub. El catálogo admite hasta 100 proyectos activos. La edición usa solo texto y la autorización persistente de Gemini. PM-01 es creación conversacional, PM-02 es administración inteligente y PM-03 incorporará inteligencia documental y fuentes de referencia.
+Las operaciones de perfil se mantienen separadas de la captura editorial y de Review Hub. El catálogo admite hasta 100 proyectos activos. PM-01 cubre la creación conversacional, PM-02 la administración inteligente y PM-03 las bibliotecas de referencias. La síntesis respeta la autorización persistente y revocable de Gemini.
+
+## PM-03 · Referencias de proyecto
+
+Para crear un proyecto, elegí **Mis proyectos → Crear proyecto**. Después del nombre, podés escribir una descripción o enviar varios materiales y tocar **Analizar y preparar perfil**. Si conocés el propósito de un archivo, indicálo en su pie, por ejemplo «Usá este documento para conocer la misión del proyecto». Revisá la propuesta, corregila si hace falta y aprobala para crear el proyecto.
+
+Para enriquecer un perfil vigente, abrí **Mis proyectos → Proyecto → Biblioteca de referencias**. Usá **Agregar materiales**, enviá cada fuente y volvé a la biblioteca. Marcá las referencias que quieras usar y tocá **Analizar selección**. Podés indicar cómo integrar los aportes o pedir el análisis directamente. La propuesta se guarda como una versión nueva solo al tocar **Guardar cambios**. Las referencias incorporadas a la biblioteca se conservan si cancelás la actualización.
+
+Eliminar una referencia la retira de la biblioteca sin cambiar el Markdown aprobado. Si también querés retirar un aporte editorial, solicitá el cambio en **Editar perfil** y aprobá la propuesta. La eliminación es lógica y conserva los archivos locales. Los materiales recibidos para un proyecto que nunca se aprobó quedan fuera de las bibliotecas activas.
+
+| Formato | Procesamiento y límites |
+| --- | --- |
+| Texto pegado, publicaciones anteriores, Markdown y TXT | Lectura local UTF-8. Un enlace enviado solo se interpreta como URL. |
+| DOCX | Extracción local del cuerpo principal. Imágenes, comentarios y elementos incrustados quedan fuera. |
+| PDF de texto o escaneado, JPG/JPEG y PNG | Extracción o interpretación con Gemini Flash-Lite. La legibilidad de la fuente determina el resultado. |
+| Notas de voz y audio | El transcriptor local existente procesa el audio en español. Después Gemini recibe la transcripción al preparar el perfil. |
+| URL pública | Una página de texto o HTML por URL. Requiere acceso directo por HTTP(S) e IPv4 pública. Usá la URL final si el sitio redirige. Para sitios con autenticación o renderizado por JavaScript pegá el texto. |
+
+Se admiten archivos de hasta 8 MiB, páginas de hasta 512 KiB y hasta diez referencias por análisis. Si el procesamiento falla, la referencia sigue disponible para reintentar. La descarga y el análisis solo ocurren en la sesión de perfiles. Los materiales de la biblioteca quedan fuera de los adjuntos publicables.
+
+Las referencias se guardan en `/data/alt-drafts/profile-references` en el volumen del relay. Cada registro guarda el proyecto, identificador, nombre, tipo, fecha, estado, propósito opcional y texto extraído o interpretado. Los archivos originales se guardan junto a sus registros. El texto procesado se reutiliza en análisis posteriores. Gemini recibe las referencias seleccionadas para preparar el perfil y el Editorial Bridge recibe únicamente el Markdown aprobado. Usá `/ia desactivar` para revocar el procesamiento externo.
+
+### Validación humana de PM-03
+
+1. Creá un proyecto ficticio con un PDF breve y una foto de un cartel ficticio. Analizá los materiales y comprobá que los hechos de ambos aparezcan en la propuesta.
+2. Aprobá el perfil y pedí una publicación mencionando el proyecto y uno de esos hechos.
+3. Abrí su biblioteca y agregá un TXT o una nota de voz. Seleccionalo y pedí incorporar un dato concreto sin cambiar los ejemplos. Cancelá una propuesta y verificá que el perfil vigente se conserve. Repetí y guardá para comprobar la nueva versión.
+4. Retirá una referencia y comprobá que desaparezca de la biblioteca y que el perfil aprobado conserve su contenido.

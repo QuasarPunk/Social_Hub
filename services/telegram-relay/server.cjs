@@ -239,6 +239,7 @@ if (require.main === module) {
       log: console.log,
     };
     const fetchMedia = (filePath, signal) => downloadPhoto(botToken, filePath, fetch, signal);
+    const transcribe = process.env.TELEGRAM_TRANSCRIBE_URL && httpTranscriber(process.env.TELEGRAM_TRANSCRIBE_URL);
     if (process.env.TELEGRAM_MULTIMODAL === '1') {
       const userList = process.env.TELEGRAM_ALLOWED_USERS?.trim();
       const users = userList ? userList.split(/[,\s]+/).map(chatId) : undefined;
@@ -248,7 +249,7 @@ if (require.main === module) {
         allowedUsers: users && new Set(users),
         idleMs: Number(process.env.TELEGRAM_CAPTURE_IDLE_MS ?? 90000),
         maxMs: Number(process.env.TELEGRAM_CAPTURE_MAX_MS ?? 600000),
-        transcribe: process.env.TELEGRAM_TRANSCRIBE_URL && httpTranscriber(process.env.TELEGRAM_TRANSCRIBE_URL),
+        transcribe,
         autoDraft: process.env.EDITORIAL_ENABLED === '1' ? (record, stop) => options.autoDraft(record, stop) : undefined,
       });
     }
@@ -281,6 +282,9 @@ if (require.main === module) {
       });
       options.profileManager = createProfileManager({
         ...options, expectedBot, directory: '/data/alt-drafts/profile-conversations', store, provider,
+        references: require('./profile-references.cjs').createProfileReferences({
+          ...options, directory: '/data/alt-drafts/profile-references', provider, fetchMedia, transcribe,
+        }),
       });
       options.autoDraft = automaticDrafts(options);
     }
