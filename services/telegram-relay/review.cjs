@@ -4,10 +4,10 @@ const { telegramChunks } = require('./editorial-preview.cjs');
 const { sanitizedEditorialFailure } = require('./editorial-provider.cjs');
 
 const draftId = /^[a-z0-9][a-z0-9_-]{0,45}$/;
-const callback = /^rv:([ard]):([a-z0-9][a-z0-9_-]{0,45}):([1-9][0-9]{0,9})$/;
+const callback = /^rv:([aerd]):([a-z0-9][a-z0-9_-]{0,45}):([1-9][0-9]{0,9})$/;
 const priorPrompt = 'Respondé a este mensaje con instrucciones para Gemini. Usá solo material ficticio autorizado.';
 const prompts = {
-  e: 'Copiá la publicación de arriba, editá el texto y respondé a este mensaje con la versión completa.',
+  e: '✏️ Copiá la publicación, modificá lo que quieras y enviame el texto completo. Lo utilizaré exactamente como lo escribas, sin intervención.',
   r: '¿Qué querés cambiar? Respondé con tus instrucciones o usá /cancelar.',
 };
 
@@ -46,7 +46,8 @@ function createReview({ records, drafts, history, capture, revise, openPublisher
     const version = current(state);
     const button = (action, text) => ({ text, callback_data: 'rv:' + action + ':' + state.content_id + ':' + version.number });
     const keyboard = { inline_keyboard: [
-      [button('a', '✅ Aprobar'), button('r', '🔄 Regenerar'), button('d', '🗑️ Descartar')],
+      [button('a', '✅ Aprobar'), button('e', '✏️ Editar manualmente')],
+      [button('r', '🔄 Regenerar'), button('d', '❌ Descartar')],
     ] };
     const chunks = telegramChunks(version.text);
     let sent;
@@ -88,10 +89,18 @@ function createReview({ records, drafts, history, capture, revise, openPublisher
     }
     busy.add(id);
     try {
-      const prompt = await send(chat, prompts.r, signal, { reply_markup: { force_reply: true } });
+      const draft = current(state).text;
+      const markup = action === 'e' && [...draft].length <= 256 && draft.length > 0
+        ? { inline_keyboard: [[{ text: 'Copiar publicación', copy_text: { text: draft } }]] }
+        : { force_reply: true };
+      const prompt = await send(chat, prompts[action], signal, { reply_markup: markup });
       if (!Number.isSafeInteger(prompt?.message_id)) throw Error('invalid_message_id');
+      if (!ownedRecord(id, chat, user)) return 'Borrador no disponible.';
+      for (const previous of pendingFor(chat, user)) {
+        if (previous.content_id !== id) store({ ...previous, pending: undefined });
+      }
       store({ ...state, pending: { action, prompt_id: prompt.message_id, version: Number(number) } });
-      return 'Respondé con las instrucciones de cambio.';
+      return action === 'e' ? 'Enviá la publicación completa.' : 'Respondé con las instrucciones de cambio.';
     } finally {
       busy.delete(id);
     }
@@ -112,9 +121,9 @@ function createReview({ records, drafts, history, capture, revise, openPublisher
     const user = message.from?.id;
     if (!capture?.permitted(chat, user)) return;
     const target = message.reply_to_message?.message_id;
-    const state = target == null ? pending.find(row => row.pending.action === 'r')
+    const state = target == null ? pending[0]
       : pending.find(row => row.pending.prompt_id === target);
-    if (!state || state.pending.action !== 'r' || state.status !== 'DRAFT' || state.pending.version !== current(state).number) {
+    if (!state || !['e', 'r'].includes(state.pending.action) || state.status !== 'DRAFT' || state.pending.version !== current(state).number) {
       await send(chat, 'Esta solicitud de revisión venció. Usá los botones de la versión vigente.', signal);
       return;
     }
@@ -124,15 +133,22 @@ function createReview({ records, drafts, history, capture, revise, openPublisher
       await send(chat, 'Respondé con un mensaje de texto.', signal);
       return;
     }
+    const manual = state.pending.action === 'e';
+    if (manual && [...message.text].length > 4096) {
+      await send(chat, 'El texto supera el límite de un mensaje de Telegram. Enviá una versión completa de hasta 4096 caracteres.', signal);
+      return;
+    }
     busy.add(id);
     try {
       const version = current(state);
-      const previous = state.versions.flatMap(version => version.instructions ? [version.instructions] : []);
-      const updated = await revise(ownedRecord(id, chat, user), version.text, message.text, previous, signal);
+      const updated = manual ? { action: 'manual', author_user_id: user, text: message.text }
+        : { action: 'regenerated', instructions: message.text,
+          ...await revise(ownedRecord(id, chat, user), version.text, message.text,
+            state.versions.flatMap(item => item.instructions ? [item.instructions] : []), signal) };
       signal?.throwIfAborted();
-      if (load(id)?.pending?.prompt_id !== state.pending.prompt_id) return;
+      if (!ownedRecord(id, chat, user) || load(id)?.pending?.prompt_id !== state.pending.prompt_id) return;
       const next = { ...state, pending: undefined, versions: [...state.versions, {
-        number: version.number + 1, action: 'regenerated', instructions: message.text, created_at: timestamp(), ...updated,
+        number: version.number + 1, created_at: timestamp(), ...updated,
       }] };
       store(next);
       await display(next, chat, signal);
@@ -163,16 +179,17 @@ function createReview({ records, drafts, history, capture, revise, openPublisher
       }
       return false;
     }
-    if (text.startsWith('/')) return false;
+    if (/^\/(?:start|menu|ia|listo|borrador)(?:@\w+)?(?:\s|$)/i.test(text)) return false;
     const explicit = isReply(message);
     const pending = pendingFor(chat, user);
-    if (!explicit && !pending.some(state => state.pending.action === 'r')) return false;
+    if (!explicit && (!pending.length || (text.startsWith('/') && pending[0].pending.action !== 'e'))) return false;
     const input = explicit ? message : { ...message, reply_to_message: undefined };
-    reply(input, signal, pending).catch(() => log('No se pudo responder la revisión.'));
+    const job = reply(input, signal, pending).catch(() => log('No se pudo responder la revisión.'));
+    if (pending.some(state => state.pending.action === 'e')) await job;
     return true;
   }
   return { show, press, isReply, reply, route, approved,
-    hasPending: (chat, user) => pendingFor(chat, user).some(state => state.pending.action === 'r') };
+    hasPending: (chat, user) => pendingFor(chat, user).length > 0 };
 }
 
 module.exports = { createReview };

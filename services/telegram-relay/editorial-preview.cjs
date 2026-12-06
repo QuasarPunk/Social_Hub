@@ -54,7 +54,7 @@ function startEditorialPreview(message, { capture, editorial, review, callTelegr
         provider_quota: 'El proveedor alcanzó su cuota. El registro sigue disponible para reintentar.',
         provider_auth: 'El proveedor rechazó la credencial. Revisá la configuración de desarrollo.',
         provider_consent_required: 'Para autorizar Gemini, usá /ia activar y después /borrador.',
-        project_archived: 'Este proyecto está archivado. Recuperalo desde Mis proyectos.',
+        project_deleted: 'Este proyecto está archivado. Recuperalo desde Mis proyectos.',
         provider_unavailable: 'El proveedor editorial no está disponible. Podés reintentar más tarde.',
         provider_timeout: 'El proveedor editorial tardó demasiado. Podés reintentar con /borrador.',
         provider_rejected_input: 'El proveedor editorial rechazó la solicitud. Revisá el material y volvé a intentar.',

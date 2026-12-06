@@ -4,9 +4,9 @@
 
 Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
 
-> **Estado:** Social Hub 0.1 · Social Publisher, PM-01 y PM-02 aprobados en producción · PM-03.1 pendiente de validación humana
+> **Estado:** Social Hub 0.1 · PM-03.1 validado en producción · PM-03.2 pendiente de aprobación humana
 
-En Telegram, `/menu` abre **Mis proyectos**. Podés crear proyectos desde una descripción o con documentos, agregar enlaces con instrucciones, incorporar el estilo de publicaciones propias y editar la memoria editorial. **Eliminar proyecto** borra los datos locales del proyecto tras confirmación. [Profile Manager](docs/profile-manager.md)
+En Telegram, `/menu` abre **Mis proyectos**. Podés gestionar los proyectos vigentes y descargar su memoria editorial en Markdown. La eliminación es definitiva y requiere confirmación. En cada borrador, **Editar manualmente** guarda tu texto exacto como una versión nueva sin usar IA. [Profile Manager](docs/profile-manager.md) · [Review Hub](docs/review-hub.md)
 
 ## ¿Qué es Social Hub?
 

@@ -1,5 +1,12 @@
 # Traspaso de Social Hub 0.1
 
+## PM-03.2 — Proyectos vigentes y revisión humana
+
+- El operador validó PM-03.1 en `fbedfb8`. PM-03.2 retiró el menú y modelo de archivado. La migración de arranque reutiliza la purga de PM-03.1 solo para registros administrados heredados con `profile.active === false`. Se comprobó la purga con datos ficticios. El inventario de producción encontró cero archivados y la huella de proyectos vigentes y del overlay coincidió antes y después de recrear el relay oficial.
+- Profile Manager envía la propuesta o memoria aprobada como documento Markdown multipart en privado. La propuesta pertenece al autor de la sesión, los proyectos nuevos registran propietario y los anteriores sin propietario mantienen el acceso de instancia. [Descarga](profile-manager.md#descargar-el-perfil-editorial)
+- Review Hub ofrece edición manual sin Gemini. El texto exacto se guarda como otra versión con procedencia y autor. Se mantienen la aprobación, fotos opcionales y confirmación separada de Publisher. [Edición manual](review-hub.md)
+- Pasaron 89 pruebas con `node --test tests/*.test.cjs`. Cubren exportación byte a byte y por versión, control de acceso, migración con recursos compartidos y publicación simulada de una edición superior a 256 caracteres con fotografías. Pasó el smoke aislado de n8n 2.48.6 para SH-01/02/03 y el chequeo de producción confirmó polling, rutas internas, transcriptor y Gemini. Se conservó la imagen `social-hub-main-relay:pre-pm032`. La comprobación real de descarga y edición en Telegram corresponde a la aprobación final del operador. Profile Manager permanece abierto y Connection Manager queda pendiente.
+
 ## PM-03.1 — Eliminación e identidad digital
 
 - PM-03 sigue abierto tras las primeras pruebas humanas. Se reemplazó el archivado por eliminación definitiva con confirmación. Los archivados de PM-02 se conservan hasta que el operador confirme eliminarlos. El relay elimina datos locales y asociaciones de destino, preserva recursos compartidos y deja intactas las publicaciones enviadas. Un marcador sin contenido impide que reaparezcan los perfiles base borrados y permite completar una eliminación interrumpida al reiniciar. Una nueva creación con el mismo ID recibe otra identidad para sus botones.

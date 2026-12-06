@@ -56,10 +56,11 @@ function error(response, status, code) {
 }
 
 function requestTelegram(fetchTelegram, botToken, method, payload, signal) {
+  const form = payload instanceof FormData;
   return fetchTelegram(`https://api.telegram.org/bot${botToken}/${method}`, {
     method: 'POST',
-    headers: JSON_HEADERS,
-    body: JSON.stringify(payload),
+    ...(form ? {} : { headers: JSON_HEADERS }),
+    body: form ? payload : JSON.stringify(payload),
     redirect: 'error',
     signal,
   });
@@ -271,12 +272,13 @@ if (require.main === module) {
           references: referenceDirectory, destinations: bridgeProfiles + '/destinations.json',
           drafts: ['/data/drafts', '/data/alt-drafts', '/data/alt-drafts/review', '/data/alt-drafts/publisher'],
         }));
+      options.log('profile.migration obsolete_projects=' + store.migrated);
       const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles,
-        provider, consent: options.consent, isArchived: store.isArchived,
+        provider, consent: options.consent, isDeleted: store.isDeleted,
         managedProfile: (id, version) => store.get(id) &&
           store.versions(id).find(item => item.profile.profile_version === version)?.markdown });
       options.editorial = createEditorialEngine({
-        records: options.records, drafts: '/data/alt-drafts', bridge, isArchived: store.isArchived,
+        records: options.records, drafts: '/data/alt-drafts', bridge, isDeleted: store.isDeleted,
       });
       options.review = require('./review.cjs').createReview({
         ...options, expectedBot, drafts: '/data/alt-drafts', history: '/data/alt-drafts/review',
@@ -285,7 +287,7 @@ if (require.main === module) {
       });
       options.publisher = require('./publisher.cjs').createPublisher({
         directory: '/data/alt-drafts/publisher', config: bridgeProfiles + '/destinations.json',
-        approved: options.review.approved, isArchived: store.isArchived, callTelegram: options.callTelegram, log: options.log,
+        approved: options.review.approved, isDeleted: store.isDeleted, callTelegram: options.callTelegram, log: options.log,
       });
       options.profileManager = createProfileManager({
         ...options, expectedBot, directory: profileConversations, store, provider,

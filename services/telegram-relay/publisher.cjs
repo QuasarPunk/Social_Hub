@@ -35,7 +35,7 @@ function telegramParts(text, photos) {
   return parts;
 }
 
-function createPublisher({ directory, config, approved, isArchived = () => false, callTelegram, log = () => {}, now = Date.now }) {
+function createPublisher({ directory, config, approved, isDeleted = () => false, callTelegram, log = () => {}, now = Date.now }) {
   mkdirSync(directory, { recursive: true });
   const busy = new Set();
   const save = state => saveRecord(directory, state, false);
@@ -67,7 +67,7 @@ function createPublisher({ directory, config, approved, isArchived = () => false
     const source = approved(id, chat, user);
     if (!source || busy.has(id)) return;
     const { record, version } = source;
-    if (isArchived(record.project_id)) return send(chat, 'Este proyecto ya no está disponible.', stop);
+    if (isDeleted(record.project_id)) return send(chat, 'Este proyecto ya no está disponible.', stop);
     const saved = readRecord(directory, id);
     if (saved?.phase === 'dispatch') {
       for (const destination of saved.destinations.filter(d => d.status === 'sending')) {
@@ -108,9 +108,9 @@ function createPublisher({ directory, config, approved, isArchived = () => false
       }
       for (const [method, payload] of parts.slice(destination.receipts.length)) {
         stop?.throwIfAborted();
-        if (isArchived(state.project_id)) {
+        if (isDeleted(state.project_id)) {
           destination.status = 'failed';
-          destination.error = 'project_archived';
+          destination.error = 'project_deleted';
           save(state);
           break;
         }
@@ -145,7 +145,7 @@ function createPublisher({ directory, config, approved, isArchived = () => false
     const chat = query.message?.chat?.id;
     const source = approved(id, chat, query.from?.id);
     if (!source) return 'Publicación no disponible para este usuario.';
-    if (isArchived(source.record.project_id)) return 'Este proyecto ya no está disponible.';
+    if (isDeleted(source.record.project_id)) return 'Este proyecto ya no está disponible.';
     if (busy.has(id)) return 'La distribución está en curso.';
     const state = readRecord(directory, id);
     if (!state || state.version !== source.version.number || state.round !== Number(round)) return 'Este menú ya venció.';

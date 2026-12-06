@@ -61,9 +61,8 @@ test('Review Hub conserva versiones y rechaza acciones de otro autor y botones v
   const read = id => JSON.parse(fs.readFileSync(join(history, id + '.json'), 'utf8'));
   await review.show('fixture', 1, 2);
   assert.deepEqual(messages.at(-1).reply_markup.inline_keyboard.flat().map(b => b.callback_data),
-    ['rv:a:fixture:1', 'rv:r:fixture:1', 'rv:d:fixture:1']);
+    ['rv:a:fixture:1', 'rv:e:fixture:1', 'rv:r:fixture:1', 'rv:d:fixture:1']);
   assert.match(await press('rv:a:fixture:1', 9), /no disponible/);
-  assert.match(await press('rv:e:fixture:1'), /inválida/);
   await press('rv:r:fixture:1');
   const firstPrompt = messages.at(-1);
   assert.equal(messages.length, 2, 'Regenerar no repite el borrador');

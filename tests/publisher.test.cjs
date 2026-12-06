@@ -47,16 +47,55 @@ function setup(t, publish, copy = text) {
   };
   let publisher;
   const review = createReview({ records, drafts, history, capture: { permitted: () => true },
-    callTelegram, openPublisher: (...args) => publisher.open(...args) });
+    callTelegram, openPublisher: (...args) => publisher.open(...args), log: () => {},
+    revise: () => assert.fail('Una edición manual no debe llamar a Gemini') });
   const restart = () => { publisher = createPublisher({ directory, config, approved: review.approved, callTelegram }); };
   restart();
   const query = (data, id = 2) => ({ data, from: { id }, message: { chat: { id: 1 }, message_id: 42 } });
   return { delivered, ui, review, restart,
+    reviewButton: (data, user) => review.press(query(data, user)),
     approve: () => review.press(query('rv:a:fixture:1')),
     press: (data, user) => publisher.press(query(data, user)),
     saved: () => JSON.parse(fs.readFileSync(join(directory, 'fixture.json'), 'utf8')),
   };
 }
+
+test('edición manual literal, sucesiva y cancelable distribuye la versión aprobada con sus fotos', async t => {
+  const f = setup(t, method => method === 'sendMediaGroup' ? [{ message_id: 34 }, { message_id: 35 }] : { message_id: 36 });
+  const route = copy => f.review.route({ text: copy, chat: { id: 1 }, from: { id: 2 } });
+  await f.reviewButton('rv:e:fixture:1');
+  assert.deepEqual(f.ui.at(-1).reply_markup.inline_keyboard[0][0].copy_text, { text });
+  assert.equal(f.ui.at(-1).reply_markup.inline_keyboard[0][0].callback_data, undefined);
+  const first = '  🌱 Título\n\n' + 'Este texto conserva los espacios. '.repeat(10) + '\nhttps://example.org/\n#Lamat  ';
+  assert.equal(await route('x'.repeat(4097)), true);
+  assert.match(f.ui.at(-1).text, /4096/);
+  assert.equal(await route(first), true);
+  assert.equal(f.ui.at(-1).text, first);
+  assert.match(await f.reviewButton('rv:a:fixture:1'), /ya no corresponde/);
+  assert.match(await f.reviewButton('rv:e:fixture:2', 9), /no disponible/);
+  await f.reviewButton('rv:e:fixture:2');
+  assert.deepEqual(f.ui.at(-1).reply_markup, { force_reply: true });
+  assert.equal(await route('/menu'), false);
+  assert.equal(await route('/cancelar'), true);
+  assert.equal(await route('Una solicitud distinta'), false);
+  await f.reviewButton('rv:e:fixture:2');
+  const final = first + '\n\nÚltima línea 👩‍🌾';
+  await route(final);
+  assert.match(await f.reviewButton('rv:a:fixture:2'), /ya no corresponde/);
+  assert.equal(f.delivered.length, 0);
+  await f.reviewButton('rv:a:fixture:3');
+  const approved = f.review.approved('fixture', 1, 2);
+  assert.equal(approved.version.action, 'manual');
+  assert.equal(approved.version.author_user_id, 2);
+  assert.equal(approved.version.text, final);
+  await f.press('pub:t:fixture:1:0');
+  await f.press('pub:f:fixture:1');
+  await f.press('pub:p:fixture:1');
+  await new Promise(resolve => setImmediate(resolve));
+  const album = f.delivered[0].payload.media;
+  assert.deepEqual(album.map(item => item.media), ['fixture-photo-1', 'fixture-photo-2']);
+  assert.equal(album[0].caption, final);
+});
 
 test('selección múltiple, cancelación, aprobación exacta y deduplicación tras reinicio', async t => {
   const f = setup(t, () => ({ message_id: 34 }));

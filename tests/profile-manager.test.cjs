@@ -8,6 +8,25 @@ const { createProfileManager, createProjectStore } = require('../services/telegr
 const { createEditorialBridge } = require('../services/telegram-relay/editorial-bridge.cjs');
 const { createEditorialEngine } = require('../services/telegram-relay/editorial-drafts.cjs');
 const { createPublisher } = require('../services/telegram-relay/publisher.cjs');
+const { telegramCaller } = require('../services/telegram-relay/server.cjs');
+
+test('el relay envía Markdown como documento multipart y conserva los bytes', async () => {
+  const markdown = '# Título ñ 🌱\n\n**Texto**\n';
+  const form = new FormData();
+  form.set('chat_id', '1234');
+  form.set('document', new Blob([markdown]), 'Perfil.md');
+  const telegram = telegramCaller('10000:fixture', async (url, options) => {
+    assert.match(url, /\/sendDocument$/);
+    const request = new Request(url, options);
+    assert.match(request.headers.get('content-type'), /^multipart\/form-data; boundary=/);
+    const fields = await request.formData();
+    assert.equal(fields.get('chat_id'), '1234');
+    assert.equal(fields.get('document').name, 'Perfil.md');
+    assert.deepEqual(Buffer.from(await fields.get('document').arrayBuffer()), Buffer.from(markdown));
+    return Response.json({ ok: true, result: { message_id: 42 } });
+  });
+  assert.equal((await telegram('sendDocument', form)).message_id, 42);
+});
 
 test('menú, creación y regeneración conservan el contexto y activan el proyecto recién al aprobar', async t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'sh-profile-manager-'));
@@ -26,14 +45,14 @@ test('menú, creación y regeneración conservan el contexto y activan el proyec
     const store = createProjectStore(stored, projects);
     return { store, manager: createProfileManager({
       directory: join(root, 'sessions'), projects, store, provider, log: () => {},
-      consent: { get: () => permission }, capture: { permitted: (chat, user) => chat === 1 && user === 1 },
+      consent: { get: () => permission }, capture: { permitted: (chat, user) => chat === user && [1, 2].includes(user) },
       callTelegram: async (_, message) => messages.push(message),
     }) };
   };
   let { manager } = restart();
   const msg = text => ({ text, chat: { id: 1 }, from: { id: 1 } });
   const route = text => manager.route(msg(text));
-  const press = data => manager.press({ data, message: msg(''), from: { id: 1 } });
+  const press = (data, id = 1) => manager.press({ data, message: { chat: { id } }, from: { id } });
   const key = prefix => messages.at(-1).reply_markup.inline_keyboard.flat()
     .find(button => button.callback_data.startsWith('pm:' + prefix)).callback_data;
   const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -65,10 +84,22 @@ test('menú, creación y regeneración conservan el contexto y activan el proyec
   assert.equal(inputs[1].previous, '# Perfil de prueba 1');
   assert.match(await press(old), /venció/);
   const final = key('approve:');
+  const proposed = key('download-preview:');
+  assert.match(await press(proposed, 2), /venció/);
+  await press(proposed);
+  assert.equal(await messages.at(-1).get('document').text(), '# Perfil de prueba 2');
+  assert.equal(messages.at(-1).get('document').name, 'Taller-de-Papel-perfil-editorial-SocialHub.md');
+  assert.equal(inputs.length, 2);
   projects = loadProjects(catalog);
   ({ manager } = restart());
   await press(final);
   assert.match(messages.at(-1).text, /proyecto está listo/);
+  await press('pm:consult:taller-de-papel.' + storeEpoch());
+  const approved = key('download:');
+  assert.match(await press(approved, 2), /no disponible/);
+  await press(approved);
+  assert.equal(await messages.at(-1).get('document').text(), '# Perfil de prueba 2');
+  function storeEpoch() { return restart().store.epoch('taller-de-papel'); }
   const record = classifyRecord({ instruction: 'Taller de Papel: publicá sobre pliegues', user_id: 1 }, projects);
   assert.equal(record.project_id, 'taller-de-papel');
   assert.equal(record.status, 'CLASSIFIED');
@@ -144,13 +175,20 @@ test('edición y recuperación de versión mantienen el ID y el historial hasta 
   await tick();
   assert.equal(projects.get('lamat').name, 'Ecoaldea Lamat');
   assert.match(await press(stale), /venció/);
-  await press(key('approve:'));
+  const proposal = key('download-preview:');
+  const approval = key('approve:');
+  await press(proposal);
+  const file = messages.at(-1).get('document');
+  assert.equal(file.name, 'Jardín-Ficticio-perfil-editorial-SocialHub.md');
+  assert.equal(await file.text(), '# Jardín Ficticio\n\nEjemplo que se conserva.\n\nPreferir textos breves.');
+  assert.equal(store.snapshot('lamat').markdown, '# Perfil ficticio original\n\nEjemplo que se conserva.');
+  await press(approval);
   assert.equal(projects.get('lamat').name, 'Jardín Ficticio');
   const record = classifyRecord({ content_id: 'fixture', instruction: 'Jardín de papel: consigna ficticia', type: 'text', user_id: 1 }, projects);
   assert.equal(record.project_id, 'lamat');
   assert.equal(record.profile_version, version + 1);
   fs.writeFileSync(join(records, 'fixture.json'), JSON.stringify(record));
-  const bridge = createEditorialBridge({ profiles: root, consent: { get: () => true }, isArchived: store.isArchived,
+  const bridge = createEditorialBridge({ profiles: root, consent: { get: () => true }, isDeleted: store.isDeleted,
     managedProfile: (id, v) => store.versions(id).find(item => item.profile.profile_version === v)?.markdown,
     provider: { name: 'gemini', async write({ profile }) {
       assert.match(profile, /Preferir textos breves/);
@@ -158,7 +196,7 @@ test('edición y recuperación de versión mantienen el ID y el historial hasta 
       return { text: 'Borrador ficticio', model: 'fixture', tokens: {} };
     } },
   });
-  const engine = createEditorialEngine({ records, drafts, bridge, isArchived: store.isArchived });
+  const engine = createEditorialEngine({ records, drafts, bridge, isDeleted: store.isDeleted });
   assert.equal((await engine.request('fixture')).profile_version, version + 1);
   await press('pm:edit:lamat.base');
   await route('/cancelar');
@@ -166,7 +204,7 @@ test('edición y recuperación de versión mantienen el ID y el historial hasta 
   const config = join(root, 'destinations.json');
   fs.writeFileSync(config, JSON.stringify([{ id: 'fixture', project_id: 'lamat', platform: 'telegram',
     mode: 'automatic', active: true, name: 'Ficticio', destination_id: -1001 }]));
-  const publisher = createPublisher({ directory: join(root, 'publisher'), config, isArchived: store.isArchived,
+  const publisher = createPublisher({ directory: join(root, 'publisher'), config, isDeleted: store.isDeleted,
     callTelegram, approved: () => ({ record, version: { number: 1, text: 'Borrador ficticio' } }) });
   await publisher.open('fixture', 1, 1);
   await press('pm:version:lamat:' + version + '.base');
@@ -178,7 +216,7 @@ test('edición y recuperación de versión mantienen el ID y el historial hasta 
   await press(key('delete-ok:'));
   assert.equal(projects.has('lamat'), false);
   assert.equal(classifyRecord({ instruction: 'Jardín Ficticio: solicitud' }, projects).status, 'PENDING_CLASSIFICATION');
-  await assert.rejects(engine.request('fixture'), { code: 'project_archived' });
+  await assert.rejects(engine.request('fixture'), { code: 'project_deleted' });
   assert.match(await publisher.press({ data: 'pub:p:fixture:1', message: actor, from: actor.from }), /disponible/);
   assert.equal(sent, 0);
   assert.match(await press('pm:edit:lamat.base'), /venció/);

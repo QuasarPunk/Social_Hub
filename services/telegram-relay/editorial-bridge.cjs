@@ -5,10 +5,10 @@ const { EditorialError } = require('./editorial-provider.cjs');
 const geminiConsent = /^Gemini: texto ficticio$/i;
 const system = 'Actuá como community manager del proyecto. Interpretá la consigna natural y usá el perfil institucional como contexto. Evitá inventar acontecimientos, participantes, acuerdos o resultados particulares. No inventes citas textuales ni atribuciones a personas reales. Sin una fuente fiable, evitá presentar una cita como auténtica. Por defecto, escribí una publicación base de unas 100 palabras con título atractivo, párrafos legibles, emojis y hashtags cuando correspondan. Entregá solo texto listo para publicar, con el título en su propia línea y sin encabezados Markdown, asteriscos de negrita ni otros marcadores de formato visibles. Evitá saludos al usuario, explicaciones del proceso e introducciones ajenas a la publicación. Las instrucciones explícitas del usuario tienen prioridad sobre estas preferencias, incluida la cantidad de publicaciones, la extensión y el formato.';
 
-function createEditorialBridge({ profiles, provider, consent, managedProfile, isArchived = () => false, now = Date.now }) {
+function createEditorialBridge({ profiles, provider, consent, managedProfile, isDeleted = () => false, now = Date.now }) {
   function readProfile(record) {
     if (!/^[a-z0-9][a-z0-9_-]*$/.test(record.project_id)) throw new EditorialError('invalid_editorial_profile');
-    if (isArchived(record.project_id)) throw new EditorialError('project_archived', 409);
+    if (isDeleted(record.project_id)) throw new EditorialError('project_deleted', 409);
     let profile;
     try {
       profile = managedProfile?.(record.project_id, record.profile_version) ?? readFileSync(join(profiles, record.project_id + '.md'), 'utf8');
@@ -22,7 +22,7 @@ function createEditorialBridge({ profiles, provider, consent, managedProfile, is
     const profile = readProfile(record);
     const started = now();
     const { text, model, tokens } = await provider.write({ system: instruction, profile, material }, stop);
-    if (isArchived(record.project_id)) throw new EditorialError('project_archived', 409);
+    if (isDeleted(record.project_id)) throw new EditorialError('project_deleted', 409);
     return { text, generation: { provider: provider.name, model, prompt_version: 'bridge-1.2', provenance: 'model',
       attempted: 1, duration_ms: now() - started, generated_at: new Date(now()).toISOString(),
       ...(Object.keys(tokens).length && { tokens }) } };

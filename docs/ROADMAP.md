@@ -51,7 +51,10 @@ Esta organización orienta el desarrollo incremental. Los perfiles de referencia
 | PM-01 · Creación conversacional de proyectos | Completado y aprobado en producción |
 | PM-02 · Administración inteligente de proyectos | Completado y aprobado en producción en `6d94641` |
 | PM-03 · Inteligencia documental y fuentes de referencia | Pendiente de validación humana |
-| PM-03.1 · Eliminación definitiva, enlaces conversacionales e identidad digital | Pendiente de validación humana antes de cerrar PM-03 |
+| PM-03.1 · Eliminación definitiva, enlaces conversacionales e identidad digital | Validado por el operador en producción en `fbedfb8` |
+| PM-03.2 · Proyectos vigentes, exportación Markdown y edición manual del borrador | Pendiente de aprobación humana antes de cerrar Profile Manager |
+
+La IA propone y el usuario conserva el control de la publicación. Puede descargar la memoria editorial y reemplazar un borrador por su propio texto sin consumir IA. La distribución sigue requiriendo aprobación y confirmación.
 
 Connection Manager podrá incorporar importación de publicaciones a través de conexiones autorizadas, según permisos y modalidades gratuitas verificadas en cada plataforma.
 | Connection Manager desde Telegram | Pendiente |

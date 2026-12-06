@@ -49,18 +49,22 @@ function patchMarkdown(markdown, changes) {
 function createProjectStore(directory, projects, markdownDirectory, purge = () => {}) {
   mkdirSync(directory, { recursive: true });
   const builtIn = new Map(projects);
-  const archived = new Map();
   const deleted = new Set();
   const get = id => typeof id === 'string' && slug.test(id) ? readRecord(directory, id) : null;
+  let migrated = 0;
+  function finishDeletion(id) {
+    deleted.add(id);
+    projects.delete(id);
+    builtIn.delete(id);
+    purge(id);
+    saveRecord(directory, { content_id: id, deleted: true }, false);
+  }
   for (const name of readdirSync(directory)) {
     if (!name.endsWith('.json') || !slug.test(name.slice(0, -5))) continue;
     const id = name.slice(0, -5);
     const saved = get(id);
     if (saved?.deleted) {
-      if (saved.pending) {
-        purge(id);
-        saveRecord(directory, { content_id: id, deleted: true }, false);
-      }
+      if (saved.pending) finishDeletion(id);
       deleted.add(id);
       projects.delete(id);
       builtIn.delete(id);
@@ -70,11 +74,12 @@ function createProjectStore(directory, projects, markdownDirectory, purge = () =
       throw Error('invalid_managed_project');
     }
     if (saved.profile.active === false) {
-      projects.delete(id);
-      archived.set(id, saved.profile);
+      saveRecord(directory, { content_id: id, deleted: true, pending: true }, false);
+      finishDeletion(id);
+      migrated++;
     } else projects.set(id, saved.profile);
   }
-  const occupied = (name, except) => [...projects.values(), ...archived.values()].some(profile => profile.project_id !== except &&
+  const occupied = (name, except) => [...projects.values()].some(profile => profile.project_id !== except &&
     [profile.project_id, profile.name, ...profile.aliases].some(alias => normalize(alias) === normalize(name)));
   function snapshot(id) {
     const saved = get(id);
@@ -94,14 +99,7 @@ function createProjectStore(directory, projects, markdownDirectory, purge = () =
   }
   function save(bundle) {
     saveRecord(directory, bundle, false);
-    const { project_id: id, active } = bundle.profile;
-    if (active) {
-      archived.delete(id);
-      projects.set(id, bundle.profile);
-    } else {
-      projects.delete(id);
-      archived.set(id, bundle.profile);
-    }
+    projects.set(bundle.profile.project_id, bundle.profile);
   }
   function check(profile, except) {
     if (!nonempty(profile.name) || [...profile.name].length > 128 || !Array.isArray(profile.aliases) ||
@@ -126,12 +124,7 @@ function createProjectStore(directory, projects, markdownDirectory, purge = () =
     const bundle = snapshot(id);
     if (!bundle || bundle.profile.profile_version !== expected || epoch(id) !== incarnation) throw Error('project_stale');
     saveRecord(directory, { content_id: id, deleted: true, pending: true }, false);
-    deleted.add(id);
-    projects.delete(id);
-    archived.delete(id);
-    builtIn.delete(id);
-    purge(id);
-    saveRecord(directory, { content_id: id, deleted: true }, false);
+    finishDeletion(id);
   }
   const epoch = id => {
     const bundle = get(id);
@@ -156,7 +149,7 @@ function createProjectStore(directory, projects, markdownDirectory, purge = () =
       editorial: { topics: [], restrictions: [] },
       platforms: { telegram: { enabled: true } },
     };
-    saveRecord(directory, { content_id: id, creation_token: state.token, profile, markdown: state.preview.markdown,
+    saveRecord(directory, { content_id: id, creation_token: state.token, owner_user_id: state.owner, profile, markdown: state.preview.markdown,
       original: { name: state.name, context: state.context, style: state.style, revisions: state.revisions,
         messages: state.messages },
       created_at: new Date(now()).toISOString() }, !deleted.has(id));
@@ -164,8 +157,11 @@ function createProjectStore(directory, projects, markdownDirectory, purge = () =
     projects.set(id, profile);
     return id;
   }
-  return { get, occupied, activate, snapshot, versions, revise, erase, epoch,
-    archived, isArchived: id => archived.has(id) || deleted.has(id) };
+  const permits = (id, user) => {
+    const owner = get(id)?.owner_user_id;
+    return projects.has(id) && (owner == null || owner === user);
+  };
+  return { get, occupied, activate, snapshot, versions, revise, erase, epoch, migrated, permits, isDeleted: id => deleted.has(id) };
 }
 
 function createProfileManager({ directory, projects, store, capture, review, provider, references, consent, callTelegram, log, expectedBot, now = Date.now }) {
@@ -175,7 +171,7 @@ function createProfileManager({ directory, projects, store, capture, review, pro
   const get = id => readRecord(directory, id);
   const put = (id, state) => saveRecord(directory, { ...state, content_id: id }, false);
   const active = (chat, user) => capture?.permitted(chat, user) && !!get(actor(chat, user))?.step;
-  const projectActions = new Set(['view', 'edit', 'consult', 'delete', 'recover', 'library', 'version', 'history']);
+  const projectActions = new Set(['view', 'edit', 'consult', 'delete', 'recover', 'library', 'version', 'history', 'download']);
   const send = (chat_id, text, stop, rows) => {
     const keyboard = rows?.map(row => row.map(item => {
       const [, action, project] = item.callback_data.split(':');
@@ -190,6 +186,17 @@ function createProfileManager({ directory, projects, store, capture, review, pro
   ]);
   const cancel = state => [button('❌ Cancelar', 'cancel:' + state.token)];
   const referenceLabel = '✨ Analizar y preparar perfil';
+  async function download(chat, user, name, markdown, stop) {
+    if (chat !== user && !capture.permitted(user, user)) return 'Abrí un chat privado autorizado para descargar el perfil.';
+    const label = [...name.normalize('NFC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '')].slice(0, 70).join('');
+    const form = new FormData();
+    form.set('chat_id', String(user));
+    form.set('document', new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
+      (label || 'Proyecto') + '-perfil-editorial-SocialHub.md');
+    try { await callTelegram('sendDocument', form, 20000, stop); }
+    catch { return 'No pude enviar el archivo. Verificá el chat privado con el bot y volvé a intentar.'; }
+    return 'Perfil enviado en privado.';
+  }
   const styleButton = state => button(state.referenceStyle ? 'Usar próximos aportes como información' :
     'Usar próximos aportes como estilo', 'ref-style:' + state.token);
   function askSocial(chat, state, stop) {
@@ -246,6 +253,7 @@ function createProfileManager({ directory, projects, store, capture, review, pro
     for (const [i, chunk] of chunks.entries()) {
       await send(chat, chunk, stop, i === chunks.length - 1 ? [
         [button(state.project ? '✅ Guardar cambios' : '✅ Aprobar y crear proyecto', 'approve:' + state.token)],
+        [button('📥 Descargar perfil (.md)', 'download-preview:' + state.token)],
         [button(state.project ? '✏️ Seguir editando' : '✏️ Editar perfil', 'revise:' + state.token)], cancel(state),
       ] : undefined);
     }
@@ -350,6 +358,7 @@ function createProfileManager({ directory, projects, store, capture, review, pro
     const [action, value, extra] = operation.split(':');
     const state = get(id);
     if (projectActions.has(action) && (!epoch || epoch !== store.epoch(value))) return 'Este botón ya venció.';
+    if (projectActions.has(action) && !store.permits(value, user)) return 'Proyecto no disponible para este usuario.';
     if (state?.project && state.epoch !== store.epoch(state.project) && ['cancel', 'home', 'list', 'view'].every(item => item !== action)) {
       put(id, {});
       return 'El proyecto ya no está disponible.';
@@ -366,7 +375,7 @@ function createProfileManager({ directory, projects, store, capture, review, pro
       if (state?.step) return 'Terminá o cancelá la operación de perfil primero.';
       await send(chat, 'Enviame tu idea. Si nombrás el proyecto al comienzo, puedo identificarlo directamente.', stop);
     } else if (action === 'list' && /^\d{1,2}$/.test(value ?? '')) {
-      const items = [...projects.values()];
+      const items = [...projects.values()].filter(profile => store.permits(profile.project_id, user));
       const page = Math.min(Number(value), Math.max(0, Math.ceil(items.length / 10) - 1));
       const rows = items.slice(page * 10, page * 10 + 10).map(p => [button(p.name, 'view:' + p.project_id)]);
       const navigation = [];
@@ -374,7 +383,6 @@ function createProfileManager({ directory, projects, store, capture, review, pro
       if ((page + 1) * 10 < items.length) navigation.push(button('Siguiente', 'list:' + (page + 1)));
       if (navigation.length) rows.push(navigation);
       rows.push([button('＋ Crear proyecto', 'new')]);
-      if (store.archived.size) rows.push([button('Proyectos archivados', 'archived:0')]);
       rows.push(home());
       await send(chat, '📁 Mis proyectos', stop, rows);
     } else if (action === 'view') {
@@ -389,12 +397,16 @@ function createProfileManager({ directory, projects, store, capture, review, pro
           [button('📄 Consultar perfil', 'consult:' + value)],
           ...(references ? [[button('📚 Biblioteca de referencias', 'library:' + value)]] : []),
           [button('🗑️ Eliminar proyecto', 'delete:' + value)], [button('⬅️ Volver', 'list:0')]] : undefined);
+    } else if (action === 'download') {
+      const { profile, markdown } = store.snapshot(value);
+      return download(chat, user, profile.name, markdown, stop);
     } else if (action === 'consult' || action === 'version') {
       const revisions = store.versions(value);
       const item = action === 'consult' ? revisions[0] : revisions.find(row => row.profile.profile_version === Number(extra));
       if (!item || !projects.has(value)) return 'Perfil no disponible.';
       const current = revisions[0].profile.profile_version === item.profile.profile_version;
       const rows = [[button('⬅️ Volver', 'view:' + value)]];
+      rows.unshift([button('📥 Descargar perfil (.md)', 'download:' + value)]);
       if (revisions.length > 1) rows.unshift([button('Versiones anteriores', 'history:' + value + ':0')]);
       if (!current) rows.unshift([button('Recuperar esta versión', 'recover:' + value + ':' + extra)]);
       const chunks = telegramChunks(item.profile.name + ' · versión ' + item.profile.profile_version + '\n\n' + item.markdown);
@@ -408,16 +420,8 @@ function createProfileManager({ directory, projects, store, capture, review, pro
       if ((page + 1) * 10 < revisions.length) rows.push([button('Siguiente', 'history:' + value + ':' + (page + 1))]);
       rows.push([button('⬅️ Volver', 'consult:' + value)]);
       await send(chat, 'Versiones anteriores', stop, rows);
-    } else if (action === 'archived' && /^\d{1,2}$/.test(value ?? '')) {
-      const items = [...store.archived.values()];
-      const page = Math.min(Number(value), Math.max(0, Math.ceil(items.length / 10) - 1));
-      const rows = items.slice(page * 10, page * 10 + 10).map(profile =>
-        [button('Eliminar ' + profile.name, 'delete:' + profile.project_id)]);
-      if ((page + 1) * 10 < items.length) rows.push([button('Siguiente', 'archived:' + (page + 1))]);
-      rows.push([button('⬅️ Volver', 'list:0')]);
-      await send(chat, 'Proyectos archivados', stop, rows);
     } else if (['edit', 'delete', 'recover', 'library'].includes(action)) {
-      const profile = projects.get(value) ?? (action === 'delete' ? store.archived.get(value) : undefined);
+      const profile = projects.get(value);
       if (!profile) return 'Proyecto no disponible.';
       if (state?.step || capture.active?.(chat, user) || review?.hasPending?.(chat, user)) return 'Terminá o cancelá la operación pendiente.';
       const next = { token: key(), project: value, version: profile.profile_version, name: profile.name,
@@ -440,7 +444,7 @@ function createProfileManager({ directory, projects, store, capture, review, pro
     } else if (action === 'new') {
       if (capture.active?.(chat, user) || review?.hasPending?.(chat, user)) return 'Cerrá o cancelá la captura o corrección pendiente.';
       if (state?.step) return 'Ya hay una creación en curso. Podés cancelarla con /cancelar.';
-      const next = { token: key(), scope: key(), step: 'name', revisions: [], messages: [] };
+      const next = { token: key(), scope: key(), owner: user, step: 'name', revisions: [], messages: [] };
       put(id, next);
       await ask(chat, next, stop);
     } else {
@@ -449,6 +453,10 @@ function createProfileManager({ directory, projects, store, capture, review, pro
         put(id, {});
         await main(chat, stop);
       } else if (busy.has(id)) return 'Estoy preparando el perfil.';
+      else if (action === 'download-preview' && state.step === 'preview') {
+        if (state.project && !store.permits(state.project, user)) return 'Proyecto no disponible para este usuario.';
+        return download(chat, user, state.preview.name ?? state.name, state.preview.markdown, stop);
+      }
       else if (action === 'ref-style' && (state.step === 'reference-add' ||
         !state.project && ['context', 'style'].includes(state.step))) {
         const next = { ...state, referenceStyle: !state.referenceStyle, token: key() };
@@ -513,7 +521,7 @@ function createProfileManager({ directory, projects, store, capture, review, pro
         try {
           if (state.project) store.revise(state.project, state.version, state.preview, now);
           else {
-            const project = store.activate(state, now);
+            const project = store.activate({ ...state, owner: user }, now);
             references?.attach(state.scope, project);
           }
         }

@@ -52,4 +52,22 @@ test('borra datos exclusivos y conserva recursos compartidos, incluso al reutili
   assert.equal(store.activate(state('cccccccccccc'), Date.now), project);
   assert.throws(() => store.erase(project, 1, old.slice(0, 10)), /project_stale/);
   assert.equal(projects.get(project).name, 'Taller Luna');
+  const obsolete = 'antiguo';
+  write('managed', obsolete + '.json', {
+    content_id: obsolete, profile: { project_id: obsolete, name: 'Antiguo', active: false }, markdown: '# Obsoleto',
+  });
+  write('records', 'obsolete.json', {
+    project_id: obsolete, content_id: 'obsolete', media_path: '/files/incoming/shared.jpg',
+  });
+  write('draft', 'obsolete.json', { content_id: 'obsolete' });
+  projects = new Map();
+  store = reload(projects);
+  assert.equal(store.migrated, 1);
+  assert.equal(store.snapshot(obsolete), null);
+  assert.equal(store.occupied('Antiguo'), false);
+  assert.equal(exists('records', 'obsolete.json'), false);
+  assert.equal(exists('draft', 'obsolete.json'), false);
+  assert.equal(exists('incoming', 'shared.jpg'), true);
+  assert.equal(projects.get(project).name, 'Taller Luna');
+  assert.equal(reload(new Map()).migrated, 0);
 });

@@ -17,7 +17,11 @@ En **Mis proyectos**, elegí un proyecto y tocá **Editar perfil**. Describí lo
 
 **Consultar perfil** muestra la versión vigente. En **Versiones anteriores** podés leer una versión y elegir **Recuperar esta versión**. Al guardar, la recuperación crea una versión nueva y conserva el historial. Los borradores anteriores mantienen su referencia editorial.
 
-**Eliminar proyecto → Eliminar definitivamente** retira el proyecto del catálogo y borra su perfil, versiones, referencias, capturas, borradores, historial y asociaciones de destino de la instancia. Se conservan los recursos compartidos y las publicaciones ya distribuidas. Podés reutilizar el nombre y los alias. Los botones de la instancia anterior vencen. **Proyectos archivados** aparece solo si quedan archivos de PM-02 y permite eliminarlos mediante la misma confirmación. Los respaldos anteriores se administran por separado.
+**Eliminar proyecto → Eliminar definitivamente** retira el proyecto del catálogo y borra su perfil, versiones, referencias, capturas, borradores, historial y asociaciones de destino de la instancia. Se conservan los recursos compartidos y las publicaciones ya distribuidas. Podés reutilizar el nombre y los alias. Los botones de la instancia anterior vencen. Desde PM-03.2 solo existen proyectos vigentes. Al arrancar, el relay purga únicamente registros administrados heredados identificados explícitamente con `profile.active === false` y reanuda purgas interrumpidas. Los respaldos anteriores se administran por separado.
+
+## Descargar el perfil editorial
+
+**Descargar perfil (.md)** adjunta la memoria completa de la propuesta en revisión o la versión aprobada vigente desde **Consultar perfil**. La descarga no llama a Gemini ni cambia la propuesta. Telegram entrega el documento en privado. Las propuestas pertenecen a la sesión de su autor y los proyectos nuevos a quien los creó. Los perfiles anteriores sin propietario registrado conservan su acceso compartido dentro de la instancia autorizada. Para validar, compará el archivo de una propuesta con el vigente antes de guardar y volvé a descargar después de aprobar.
 
 Las operaciones de perfil se mantienen separadas de la captura editorial y de Review Hub. El catálogo admite hasta 100 proyectos activos. PM-01 cubre la creación conversacional, PM-02 la administración inteligente y PM-03 las bibliotecas de referencias. La síntesis respeta la autorización persistente y revocable de Gemini.
 
