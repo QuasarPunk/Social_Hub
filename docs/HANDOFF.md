@@ -1,5 +1,12 @@
 # Traspaso de Social Hub 0.1
 
+## CM-01 — Conexiones de Telegram
+
+- **Redes y destinos** administra grupos y canales desde el chat privado. El selector nativo y el enlace de grupo usan el polling del relay existente. Al confirmar se vuelve a verificar el rol del operador y los permisos de publicación. Las notificaciones de membresía actualizan pérdidas de permiso sin crear asociaciones. Consultar, renombrar y desconectar usan el contrato privado de destinos. Desarrollo tiene su propio archivo de destinos en el volumen editorial.
+- Social Publisher comprueba permisos antes de enviar y permite volver a la publicación aprobada después de conectar un destino. Se conservan las fotos de la captura, la confirmación explícita, la deduplicación y los recibos. Desconectar retira solo la asociación del proyecto. Cada operación de conexión funciona sin inferencia de IA.
+- Pasaron 91 pruebas de Node.js. Se verificaron selección de grupo y canal, autorización, duplicados, permisos, cambio de nombre, asociaciones compartidas, reinicio, el flujo de publicación aprobada con fotos y el enrutamiento de conexiones por un solo polling. Todo envío en la suite usó Telegram simulado.
+- Pasó el smoke aislado de n8n 2.48.6 con SH-01/02/03. El despliegue con `scripts/start-telegram-main.ps1` confirmó el polling oficial, preservó la huella de `destinations.json` y comprobó por API los permisos del chat que comparten las dos asociaciones anteriores. La imagen anterior se conserva como `social-hub-main-relay:pre-cm01`. CM-01 queda pendiente de validación humana en el cliente real y CM-02 debe esperar su aprobación. [Operación y validación](connection-manager.md)
+
 ## Cierre oficial de Profile Manager
 
 - El operador aprobó PM-01, PM-02, PM-03, PM-03.1 y PM-03.2 hasta `308bd02`. El alcance incluye creación, administración, versiones, biblioteca de referencias, eliminación definitiva, referencias web, importación asistida de estilo, exportación Markdown y edición manual de publicaciones.

@@ -164,14 +164,14 @@ function createProjectStore(directory, projects, markdownDirectory, purge = () =
   return { get, occupied, activate, snapshot, versions, revise, erase, epoch, migrated, permits, isDeleted: id => deleted.has(id) };
 }
 
-function createProfileManager({ directory, projects, store, capture, review, provider, references, consent, callTelegram, log, expectedBot, now = Date.now }) {
+function createProfileManager({ directory, projects, store, capture, review, provider, references, connections, consent, callTelegram, log, expectedBot, now = Date.now }) {
   mkdirSync(directory, { recursive: true });
   const busy = new Set();
   const actor = (chat, user) => (chat < 0 ? 'g' + -chat : 'p' + chat) + '_' + user;
   const get = id => readRecord(directory, id);
   const put = (id, state) => saveRecord(directory, { ...state, content_id: id }, false);
   const active = (chat, user) => capture?.permitted(chat, user) && !!get(actor(chat, user))?.step;
-  const projectActions = new Set(['view', 'edit', 'consult', 'delete', 'recover', 'library', 'version', 'history', 'download']);
+  const projectActions = new Set(['view', 'edit', 'consult', 'delete', 'recover', 'library', 'version', 'history', 'download', 'net']);
   const send = (chat_id, text, stop, rows) => {
     const keyboard = rows?.map(row => row.map(item => {
       const [, action, project] = item.callback_data.split(':');
@@ -395,8 +395,11 @@ function createProfileManager({ directory, projects, store, capture, review, pro
       for (const [i, chunk] of chunks.entries()) await send(chat, chunk, stop,
         i === chunks.length - 1 ? [[button('✏️ Editar perfil', 'edit:' + value)],
           [button('📄 Consultar perfil', 'consult:' + value)],
+          ...(connections ? [[button('Redes y destinos', 'net:' + value)]] : []),
           ...(references ? [[button('📚 Biblioteca de referencias', 'library:' + value)]] : []),
           [button('🗑️ Eliminar proyecto', 'delete:' + value)], [button('⬅️ Volver', 'list:0')]] : undefined);
+    } else if (action === 'net' && connections) {
+      return connections.open(chat, user, value, stop);
     } else if (action === 'download') {
       const { profile, markdown } = store.snapshot(value);
       return download(chat, user, profile.name, markdown, stop);

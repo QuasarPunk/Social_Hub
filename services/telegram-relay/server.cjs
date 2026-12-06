@@ -266,10 +266,12 @@ if (require.main === module) {
       const { createProjectStore, createProfileManager } = require('./profile-manager.cjs');
       const profileConversations = '/data/alt-drafts/profile-conversations';
       const referenceDirectory = '/data/alt-drafts/profile-references';
+      const connectionSessions = '/data/alt-drafts/connections';
+      const destinationConfig = process.env.EDITORIAL_DESTINATIONS_PATH || bridgeProfiles + '/destinations.json';
       const store = createProjectStore('/data/alt-drafts/projects', options.projects, bridgeProfiles, id =>
         require('./project-deletion.cjs').purgeProject(id, {
           ...options, profiles: bridgeProfiles, sessions: '/data/sessions', conversations: profileConversations,
-          references: referenceDirectory, destinations: bridgeProfiles + '/destinations.json',
+          references: referenceDirectory, destinations: destinationConfig, connectionSessions,
           drafts: ['/data/drafts', '/data/alt-drafts', '/data/alt-drafts/review', '/data/alt-drafts/publisher'],
         }));
       options.log('profile.migration obsolete_projects=' + store.migrated);
@@ -285,9 +287,16 @@ if (require.main === module) {
         revise: bridge.revise, log: console.log,
         openPublisher: (...args) => options.publisher.open(...args),
       });
+      options.connections = require('./connection-manager.cjs').createConnections({
+        ...options, directory: connectionSessions, config: destinationConfig, store, expectedBot,
+        canStart: (chat, user) => !options.profileManager?.active(chat, user) && !options.review.hasPending(chat, user) &&
+          !options.capture?.active(chat, user),
+        resumeDraft: (...args) => options.publisher.open(...args),
+      });
       options.publisher = require('./publisher.cjs').createPublisher({
-        directory: '/data/alt-drafts/publisher', config: bridgeProfiles + '/destinations.json',
+        directory: '/data/alt-drafts/publisher', config: destinationConfig,
         approved: options.review.approved, isDeleted: store.isDeleted, callTelegram: options.callTelegram, log: options.log,
+        connect: options.connections.open, verifyDelivery: options.connections.delivery,
       });
       options.profileManager = createProfileManager({
         ...options, expectedBot, directory: profileConversations, store, provider,

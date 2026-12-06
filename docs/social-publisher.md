@@ -6,6 +6,10 @@ La publicación usa el texto exacto de la versión aprobada y el relay existente
 
 ## Conectar un destino privado de prueba
 
+Usá **Mis proyectos → Proyecto → Redes y destinos** para conectar un grupo o canal desde el chat privado. Si la publicación ya está aprobada y carece de destinos, **Conectar o verificar destinos** permite conservarla y volver a su selección. El relay verifica permisos antes de enviar. Si el destino perdió acceso, verificá la conexión y reintentá los fallidos. [Connection Manager](connection-manager.md)
+
+### Configuración local de instalaciones anteriores
+
 1. Creá un supergrupo privado o un canal privado exclusivo para la prueba. Agregá `@YourSocialHub_bot`. En un canal, dale permiso de publicar como administrador. En un grupo, verificá que pueda enviar mensajes y fotos.
 2. Copiá el enlace de un mensaje del destino desde Telegram. Para un enlace privado con forma `t.me/c/1234567890/42`, el ID técnico del ejemplo es `-1001234567890`. Se obtiene como `-(1000000000000 + 1234567890)`. Usá el ID del destino, nunca el del mensaje. [Enlaces de Telegram](https://core.telegram.org/api/links#message-links)
 3. Guardá `destinations.json` como UTF-8 en `%LOCALAPPDATA%/SocialHub/alt-editorial-profiles/`, junto a los perfiles privados. Usá el ID real de tu destino de prueba y un identificador interno distinto por fila. Podés usar `active: false` para deshabilitar una fila. El relay relee el archivo al abrir un menú y confirmar. El destino queda separado del listado de chats autorizados para dar órdenes al bot.
@@ -32,7 +36,7 @@ En Windows, el asistente local también acepta el enlace privado a un mensaje o 
 node scripts/configure-telegram-destination.cjs 'https://t.me/c/1234567890/42' 'Canal privado de prueba' lamat quasarpunk
 ```
 
-Usa `getMe`, `getChat` y `getChatMember` desde el relay activo. Solo guarda el destino si coinciden el nombre del chat y los permisos esperados. Después verifica el menú de cada proyecto con Telegram simulado. El polling sigue activo y la configuración no publica mensajes. El asistente queda disponible para reutilizarlo en Connection Manager. Un reenvío común desde un grupo puede omitir el identificador de origen.
+Usa `getMe`, `getChat` y `getChatMember` desde el relay activo. Solo guarda el destino si coinciden el nombre del chat y los permisos esperados. Después verifica el menú de cada proyecto con Telegram simulado. El polling sigue activo y la configuración no publica mensajes. El asistente local queda como opción operativa para instalaciones anteriores. Evitá editar el archivo mientras otro operador administra destinos desde el bot.
 
 En tu chat privado con el bot, enviá una consigna ficticia de Lamat, revisá el borrador y tocá **Aprobar**. Seleccioná el destino de prueba y confirmá con **Publicar (1)**. Para probar fotos, enviá primero las imágenes, agregá el texto durante la captura y tocá **Generar publicación**. En la selección, activá **Incluir fotos** antes de confirmar.
 

@@ -20,7 +20,7 @@ const remove = path => rmSync(path, { force: true });
 const media = record => [record.media_path, ...(record.capture?.materials ?? []).map(item => item.media_path)]
   .map(path => /^\/files\/incoming\/([\w.-]+)$/.exec(path ?? '')?.[1]).filter(name => name && !['.', '..'].includes(name));
 
-function purgeProject(id, { records, incoming, sessions, drafts, conversations, references, profiles, destinations }) {
+function purgeProject(id, { records, incoming, sessions, drafts, conversations, references, profiles, destinations, connectionSessions }) {
   const paths = entries(records);
   const owned = paths.filter(({ data }) => data.project_id === id || data.project === id);
   const remaining = paths.filter(row => !owned.includes(row));
@@ -60,7 +60,7 @@ function purgeProject(id, { records, incoming, sessions, drafts, conversations, 
       if (ids.has(data.content_id)) remove(path);
     }
   }
-  for (const { path, data } of entries(conversations)) {
+  for (const { path, data } of [...entries(conversations), ...entries(connectionSessions)]) {
     if (data.project === id) remove(path);
   }
   for (const { path, data } of entries(references)) {

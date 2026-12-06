@@ -1,16 +1,14 @@
-const { mkdirSync, readFileSync } = require('node:fs');
+const { mkdirSync } = require('node:fs');
 const { readRecord, saveRecord } = require('./editorial.cjs');
+const { readDestinations } = require('./connection-manager.cjs');
 const { telegramChunks } = require('./editorial-preview.cjs');
 
 const callback = /^pub:([tfpcr]):([a-z0-9][a-z0-9_-]{0,35}):([1-9][0-9]{0,9})(?::([0-9]{1,3}))?$/;
 
 function telegramDestinations(path, project) {
-  let rows;
-  try { rows = JSON.parse(readFileSync(path, 'utf8')); }
-  catch (error) { if (error.code === 'ENOENT') return []; throw error; }
-  if (!Array.isArray(rows)) throw Error('publisher_invalid_destinations');
+  const rows = readDestinations(path);
   const selected = rows.filter(row => row?.project_id === project && row.active === true &&
-    row.platform === 'telegram' && row.mode === 'automatic');
+    row.platform === 'telegram' && row.mode === 'automatic' && row.connection_status !== 'unavailable');
   if (selected.length > 90 || selected.some(row => !/^[a-z0-9_-]{1,40}$/.test(row.id ?? '') ||
     typeof row.name !== 'string' || !row.name.trim() || !Number.isSafeInteger(row.destination_id) ||
     row.destination_id >= 0) || new Set(selected.map(row => row.id)).size !== selected.length ||
@@ -35,7 +33,8 @@ function telegramParts(text, photos) {
   return parts;
 }
 
-function createPublisher({ directory, config, approved, isDeleted = () => false, callTelegram, log = () => {}, now = Date.now }) {
+function createPublisher({ directory, config, approved, isDeleted = () => false, callTelegram, connect, verifyDelivery,
+  log = () => {}, now = Date.now }) {
   mkdirSync(directory, { recursive: true });
   const busy = new Set();
   const save = state => saveRecord(directory, state, false);
@@ -45,6 +44,7 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
   const code = (state, action, index) =>
     'pub:' + action + ':' + state.content_id + ':' + state.round + (index == null ? '' : ':' + index);
   const button = (state, action, text, index) => ({ text, callback_data: code(state, action, index) });
+  const connectionsButton = (id, text) => ({ text, callback_data: 'pub:n:' + id });
   const count = state => state.destinations.filter(d => d.selected).length;
   function menu(state) {
     const rows = state.destinations.map((d, i) => [button(state, 't', (d.selected ? '☑ ' : '☐ ') + d.name + ' — Telegram', i)]);
@@ -56,12 +56,16 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
     const selected = state.destinations.filter(d => d.selected);
     const lines = selected.map(d => {
       if (d.status === 'published') return '✅ ' + d.name;
-      if (d.status === 'failed') return '❌ ' + d.name;
+      if (d.status === 'failed') return '❌ ' + d.name +
+        (d.error === 'destination_unavailable' ? ' — verificá la conexión y los permisos' : '');
       return '⚠️ ' + d.name + ' — verificá el destino antes de volver a publicar';
     });
     const retry = selected.some(d => d.status === 'failed');
-    await send(chat, ['Resultado de distribución', ...lines].join('\n'), stop,
-      retry ? { inline_keyboard: [[button(state, 'r', 'Reintentar fallidos')]] } : undefined);
+    const rows = retry ? [[button(state, 'r', 'Reintentar fallidos')]] : [];
+    if (connect && selected.some(d => d.error === 'destination_unavailable' || d.error === 'telegram_rejected')) {
+      rows.push([connectionsButton(state.content_id, 'Verificar conexiones')]);
+    }
+    await send(chat, ['Resultado de distribución', ...lines].join('\n'), stop, rows.length ? { inline_keyboard: rows } : undefined);
   }
   async function open(id, chat, user, stop) {
     const source = approved(id, chat, user);
@@ -75,12 +79,14 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
         destination.error = 'telegram_unconfirmed';
       }
       save(saved);
-      return summary(saved, chat, stop);
+      await summary(saved, chat, stop);
+      return true;
     }
     const destinations = telegramDestinations(config, record.project_id);
     if (!destinations.length) {
-      await send(chat, '✅ Publicación aprobada. Este proyecto todavía no tiene destinos activos.', stop);
-      return;
+      await send(chat, '✅ Publicación aprobada. Este proyecto todavía no tiene destinos disponibles.', stop,
+        connect ? { inline_keyboard: [[connectionsButton(id, 'Conectar o verificar destinos')]] } : undefined);
+      return true;
     }
     const photos = (record.capture?.materials ?? []).filter(item => item.type === 'photo' &&
       typeof item.telegram_media?.file_id === 'string' && item.telegram_media.file_id).map(item => item.telegram_media.file_id);
@@ -91,6 +97,7 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
     };
     save(state);
     await send(chat, '✅ Publicación aprobada.\n\n¿Dónde querés publicar?', stop, menu(state));
+    return true;
   }
   async function publish(state, version, chat, stop, retry, active) {
     const parts = telegramParts(version.text, state.includePhotos ? state.photos : []);
@@ -100,7 +107,9 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
     state.round++;
     save(state);
     for (const destination of targets) {
-      if (!active.some(d => d.id === destination.id && d.destination_id === destination.destination_id)) {
+      if (!active.some(d => d.id === destination.id && d.destination_id === destination.destination_id) ||
+        verifyDelivery && !await verifyDelivery(state.project_id, destination, stop)) {
+        if (!readRecord(directory, state.content_id)) return;
         destination.status = 'failed';
         destination.error = 'destination_unavailable';
         save(state);
@@ -108,9 +117,17 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
       }
       for (const [method, payload] of parts.slice(destination.receipts.length)) {
         stop?.throwIfAborted();
+        if (!readRecord(directory, state.content_id)) return;
         if (isDeleted(state.project_id)) {
           destination.status = 'failed';
           destination.error = 'project_deleted';
+          save(state);
+          break;
+        }
+        if (verifyDelivery && !telegramDestinations(config, state.project_id)
+          .some(row => row.id === destination.id && row.destination_id === destination.destination_id)) {
+          destination.status = 'failed';
+          destination.error = 'destination_unavailable';
           save(state);
           break;
         }
@@ -120,6 +137,7 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
         save(state);
         try {
           const result = await callTelegram(method, { chat_id: destination.destination_id, ...payload }, 20000, stop);
+          if (!readRecord(directory, state.content_id)) return;
           const messages = (Array.isArray(result) ? result : [result]).map(item => item?.message_id);
           if (messages.length !== (method === 'sendMediaGroup' ? payload.media.length : 1) ||
             !messages.every(Number.isSafeInteger)) throw Error('invalid_telegram_receipt');
@@ -128,6 +146,7 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
           destination.updated_at = stamp();
           save(state);
         } catch (error) {
+          if (!readRecord(directory, state.content_id)) return;
           destination.status = error.definiteRejection ? 'failed' : 'uncertain';
           destination.error = error.definiteRejection ? 'telegram_rejected' : 'telegram_unconfirmed';
           destination.updated_at = stamp();
@@ -139,6 +158,14 @@ function createPublisher({ directory, config, approved, isDeleted = () => false,
     if (!stop?.aborted) await summary(state, chat, stop);
   }
   async function press(query, stop) {
+    const connection = /^pub:n:([a-z0-9][a-z0-9_-]{0,35})$/.exec(query.data);
+    if (connection && connect) {
+      const [, id] = connection;
+      const chat = query.message?.chat?.id;
+      const user = query.from?.id;
+      const source = approved(id, chat, user);
+      return source ? connect(chat, user, source.record.project_id, stop, id) : 'Publicación no disponible para este usuario.';
+    }
     const match = callback.exec(query.data);
     if (!match) return 'Acción inválida.';
     const [, action, id, round, index] = match;

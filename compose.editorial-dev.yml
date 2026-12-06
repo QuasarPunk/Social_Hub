@@ -4,6 +4,8 @@ services:
       - editorial_drafts:/files/drafts:ro
 
   telegram-relay:
+    environment:
+      EDITORIAL_DESTINATIONS_PATH: /data/alt-drafts/destinations.json
     volumes:
       - editorial_drafts:/data/drafts
 

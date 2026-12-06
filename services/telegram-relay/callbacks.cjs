@@ -59,12 +59,17 @@ async function handleCallback(query, options, signal) {
   let text;
   try {
     if (options.profileManager && typeof query.data === 'string' && query.data.startsWith('pm:')) {
-      text = await options.profileManager.press(query, signal);
+      text = options.connections?.active(query.message?.chat?.id, query.from?.id) &&
+        /^pm:(?:new|edit|recover|library):|^pm:new$/.test(query.data)
+        ? 'Terminá o cancelá la operación de destinos primero.' : await options.profileManager.press(query, signal);
+    } else if (options.connections && typeof query.data === 'string' && query.data.startsWith('cm:')) {
+      text = await options.connections.press(query, signal);
     } else if (options.publisher && typeof query.data === 'string' && query.data.startsWith('pub:')) {
       text = await options.publisher.press(query, signal);
     } else if (options.review && typeof query.data === 'string' && query.data.startsWith('rv:')) {
-      text = /^rv:[er]:/.test(query.data) && options.profileManager?.active(query.message?.chat?.id, query.from?.id)
-        ? 'Terminá o cancelá la operación de perfil primero.' : await options.review.press(query, signal);
+      const acting = [query.message?.chat?.id, query.from?.id];
+      text = /^rv:[er]:/.test(query.data) && (options.profileManager?.active(...acting) || options.connections?.active(...acting))
+        ? 'Terminá o cancelá la operación pendiente primero.' : await options.review.press(query, signal);
     } else if (options.capture && /^mc:mm-[a-f0-9]{20}$/.test(query.data ?? '')) {
       text = options.capture.finish(query.message?.chat?.id, query.from?.id, query.data.slice(3))
         ? 'Preparando la publicación.' : 'Esta captura ya se cerró o no te corresponde.';
@@ -88,6 +93,7 @@ async function pollCallbacks(options, signal) {
   const { callTelegram, log, dispatchMessage, expectedBot = 'test_social_hub_bot' } = options;
   const bot = await callTelegram('getMe', {}, 5000, signal);
   if (bot?.username?.toLowerCase() !== expectedBot.toLowerCase()) throw new Error('unexpected_bot');
+  options.connections?.setBot(bot);
   if (dispatchMessage) {
     const webhook = await callTelegram('getWebhookInfo', {}, 5000, signal);
     if (webhook?.url !== '') throw new Error('webhook_active');
@@ -97,7 +103,8 @@ async function pollCallbacks(options, signal) {
   while (!signal.aborted) {
     try {
       const updates = await callTelegram('getUpdates', {
-        offset, timeout: 20, allowed_updates: dispatchMessage ? ['message', 'callback_query'] : ['callback_query'],
+        offset, timeout: 20, allowed_updates: dispatchMessage
+          ? ['message', 'callback_query', ...(options.connections ? ['my_chat_member'] : [])] : ['callback_query'],
       }, 25000, signal);
       if (!Array.isArray(updates)) throw new Error('invalid_updates');
       options.onPoll?.();
@@ -110,7 +117,9 @@ async function pollCallbacks(options, signal) {
         if (signal.aborted) return;
         if (!Number.isSafeInteger(update?.update_id)) continue;
         if (update.callback_query) await handleCallback(update.callback_query, options, signal);
-        if (dispatchMessage && options.allowedChats.has(update.message?.chat?.id)) {
+        if (update.my_chat_member) options.connections?.member(update.my_chat_member);
+        const connectionHandled = dispatchMessage && update.message && await options.connections?.route(update.message, signal);
+        if (!connectionHandled && dispatchMessage && options.allowedChats.has(update.message?.chat?.id)) {
           const handled = await handleConsent(update.message, options, signal)
             || (options.review?.isReply?.(update.message) && await options.review.route(update.message, signal))
             || await options.profileManager?.route(update.message, signal)

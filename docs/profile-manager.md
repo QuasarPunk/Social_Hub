@@ -2,6 +2,8 @@
 
 Profile Manager quedó aprobado hasta PM-03.2 en `308bd02`. La recuperación directa de perfiles de Instagram y Facebook requiere capacidades futuras. Hoy se puede importar estilo mediante capturas, textos y documentos. PM-04 priorizará las cuentas conectadas y sus permisos. La investigación web autónoma se evaluará para 0.2.
 
+**Redes y destinos** abre Connection Manager para el proyecto vigente. La eliminación definitiva del proyecto también retira sus asociaciones de destino. [Connection Manager](connection-manager.md)
+
 En el chat autorizado con Social Hub, enviá `/start` o `/menu`. **Crear publicación** te invita a enviar una consigna natural. **Mis proyectos** lista los proyectos activos y permite consultar su resumen. También podés enviar una consigna directamente, sin pasar por el menú.
 
 ## Crear y usar un proyecto

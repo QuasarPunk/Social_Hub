@@ -59,7 +59,7 @@ La IA propone y el usuario conserva el control de la publicación. Puede descarg
 Orden de desarrollo de 0.1
 
 1. Profile Manager, completado.
-2. CM-01, Connection Manager para Telegram.
+2. CM-01, Connection Manager para Telegram, pendiente de validación humana.
 3. CM-02, conexiones autorizadas con Facebook e Instagram.
 4. SP-02, distribución multicanal.
 5. PM-04, importación de identidad editorial y publicaciones anteriores desde cuentas conectadas.
