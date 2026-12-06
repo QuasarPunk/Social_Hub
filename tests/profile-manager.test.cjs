@@ -42,7 +42,7 @@ test('menú, creación y regeneración conservan el contexto y activan el proyec
   await press(key('list:'));
   const names = messages.at(-1).reply_markup.inline_keyboard.flat().map(b => b.text);
   for (const name of ['Ecoaldea Lamat', 'QuasarPunk', 'Bitácora']) assert.ok(names.includes(name));
-  await press('pm:view:lamat');
+  await press(key('view:lamat'));
   assert.match(messages.at(-1).text, /Ecoaldea Lamat/);
   await press('pm:new');
   await route('Ecoaldea Lamat');
@@ -91,7 +91,7 @@ test('menú, creación y regeneración conservan el contexto y activan el proyec
   assert.equal(projects.has('proyecto-cancelado'), false);
 });
 
-test('edición, recuperación de versión y archivado mantienen el ID y el historial', async t => {
+test('edición y recuperación de versión mantienen el ID y el historial hasta la eliminación confirmada', async t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'sh-project-lifecycle-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const catalog = join(__dirname, '..', 'projects');
@@ -133,9 +133,9 @@ test('edición, recuperación de versión y archivado mantienen el ID y el histo
   const key = prefix => messages.at(-1).reply_markup.inline_keyboard.flat()
     .find(b => b.callback_data.startsWith('pm:' + prefix)).callback_data;
   const tick = () => new Promise(resolve => setImmediate(resolve));
-  await press('pm:consult:lamat');
+  await press('pm:consult:lamat.base');
   assert.match(messages.at(-1).text, /Ejemplo que se conserva/);
-  await press('pm:edit:lamat');
+  await press('pm:edit:lamat.base');
   await route('Renombrá y agregá un alias');
   await tick();
   const stale = key('approve:');
@@ -160,7 +160,7 @@ test('edición, recuperación de versión y archivado mantienen el ID y el histo
   });
   const engine = createEditorialEngine({ records, drafts, bridge, isArchived: store.isArchived });
   assert.equal((await engine.request('fixture')).profile_version, version + 1);
-  await press('pm:edit:lamat');
+  await press('pm:edit:lamat.base');
   await route('/cancelar');
   assert.equal(store.get('lamat').profile.profile_version, version + 1);
   const config = join(root, 'destinations.json');
@@ -169,24 +169,21 @@ test('edición, recuperación de versión y archivado mantienen el ID y el histo
   const publisher = createPublisher({ directory: join(root, 'publisher'), config, isArchived: store.isArchived,
     callTelegram, approved: () => ({ record, version: { number: 1, text: 'Borrador ficticio' } }) });
   await publisher.open('fixture', 1, 1);
-  await press('pm:archive:lamat');
+  await press('pm:version:lamat:' + version + '.base');
+  await press(key('recover:'));
+  await press(key('approve:'));
+  assert.equal(store.versions('lamat').length, 3);
+  await press('pm:delete:lamat.base');
   assert.equal(projects.has('lamat'), true);
-  await press(key('archive-ok:'));
+  await press(key('delete-ok:'));
   assert.equal(projects.has('lamat'), false);
   assert.equal(classifyRecord({ instruction: 'Jardín Ficticio: solicitud' }, projects).status, 'PENDING_CLASSIFICATION');
   await assert.rejects(engine.request('fixture'), { code: 'project_archived' });
-  assert.match(await publisher.press({ data: 'pub:p:fixture:1', message: actor, from: actor.from }), /archivado/);
+  assert.match(await publisher.press({ data: 'pub:p:fixture:1', message: actor, from: actor.from }), /disponible/);
   assert.equal(sent, 0);
-  await press('pm:archived:0');
-  await press(key('restore:'));
-  assert.equal(projects.get('lamat').name, 'Jardín Ficticio');
-  await press('pm:version:lamat:' + version);
-  await press(key('recover:'));
-  await press(key('approve:'));
+  assert.match(await press('pm:edit:lamat.base'), /venció/);
   projects = loadProjects(catalog);
   store = createProjectStore(dir, projects, root);
-  assert.equal(projects.get('lamat').name, 'Ecoaldea Lamat');
-  assert.equal(store.get('lamat').profile.profile_version, version + 2);
-  assert.equal(store.versions('lamat').length, 3);
-  assert.equal((await engine.request('fixture')).profile_version, version + 1);
+  assert.equal(projects.has('lamat'), false);
+  assert.equal(store.versions('lamat').length, 0);
 });

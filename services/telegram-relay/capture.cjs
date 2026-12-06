@@ -194,7 +194,7 @@ function createCapture(options) {
   }
 
   function updateSession(path, id, change) {
-    return edit(path, state => change(state.sessions[id]));
+    return edit(path, state => { if (state.sessions[id]) change(state.sessions[id]); });
   }
 
   async function downloadMaterial(path, session, index, stop) {

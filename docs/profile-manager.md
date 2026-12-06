@@ -11,13 +11,13 @@ En el chat autorizado con Social Hub, enviá `/start` o `/menu`. **Crear publica
 
 El relay guarda las conversaciones y, tras aprobación, la configuración operativa, la memoria editorial Markdown y los aportes originales en secciones separadas de un registro local por proyecto, bajo `/data/alt-drafts/profile-conversations` y `/data/alt-drafts/projects`. El catálogo incorpora el proyecto aprobado inmediatamente y lo vuelve a cargar al iniciar. Ambos directorios quedan en el volumen editorial y deben incluirse en su respaldo. El catálogo del prototipo se comparte dentro de la instancia con los usuarios autorizados. Los perfiles existentes mantienen sus archivos y su clasificación. Para revertir el despliegue, usá la imagen anterior del relay con los mismos montajes y conservá ambos directorios.
 
-## Editar, recuperar y archivar
+## Editar, recuperar versiones y eliminar proyectos
 
 En **Mis proyectos**, elegí un proyecto y tocá **Editar perfil**. Describí los cambios con tus propias palabras. Gemini propone reemplazos puntuales sobre el Markdown vigente, o sobre la propuesta anterior si elegiste **Seguir editando**. Los fragmentos fuera de esos reemplazos se conservan. **Guardar cambios** activa una versión nueva. **Cancelar** conserva la vigente. El nombre visible y los alias pueden cambiar, y el identificador interno, destinos, archivos y publicaciones existentes conservan su vínculo.
 
 **Consultar perfil** muestra la versión vigente. En **Versiones anteriores** podés leer una versión y elegir **Recuperar esta versión**. Al guardar, la recuperación crea una versión nueva y conserva el historial. Los borradores anteriores mantienen su referencia editorial.
 
-**Eliminar proyecto** pide confirmación y lo archiva de manera recuperable. El proyecto sale del catálogo de clasificación y se bloquean sus nuevas generaciones y envíos. **Proyectos archivados** permite recuperarlo sin duplicarlo. Los datos locales y los mensajes ya distribuidos se conservan.
+**Eliminar proyecto → Eliminar definitivamente** retira el proyecto del catálogo y borra su perfil, versiones, referencias, capturas, borradores, historial y asociaciones de destino de la instancia. Se conservan los recursos compartidos y las publicaciones ya distribuidas. Podés reutilizar el nombre y los alias. Los botones de la instancia anterior vencen. **Proyectos archivados** aparece solo si quedan archivos de PM-02 y permite eliminarlos mediante la misma confirmación. Los respaldos anteriores se administran por separado.
 
 Las operaciones de perfil se mantienen separadas de la captura editorial y de Review Hub. El catálogo admite hasta 100 proyectos activos. PM-01 cubre la creación conversacional, PM-02 la administración inteligente y PM-03 las bibliotecas de referencias. La síntesis respeta la autorización persistente y revocable de Gemini.
 
@@ -47,3 +47,17 @@ Las referencias se guardan en `/data/alt-drafts/profile-references` en el volume
 2. Aprobá el perfil y pedí una publicación mencionando el proyecto y uno de esos hechos.
 3. Abrí su biblioteca y agregá un TXT o una nota de voz. Seleccionalo y pedí incorporar un dato concreto sin cambiar los ejemplos. Cancelá una propuesta y verificá que el perfil vigente se conserve. Repetí y guardá para comprobar la nueva versión.
 4. Retirá una referencia y comprobá que desaparezca de la biblioteca y que el perfil aprobado conserve su contenido.
+
+## PM-03.1 · Importar identidad digital
+
+Durante la creación o en **Biblioteca de referencias → Agregar materiales**, enviá URLs solas, varias juntas o acompañadas de instrucciones. También podés agregar enlaces en el pie de un archivo. Si una página no se puede leer, el bot lo indica y sigue con el material disponible. Para un sitio con redirección, usá la URL pública final.
+
+| Plataforma | Recuperación en esta versión |
+| --- | --- |
+| X | Publicaciones públicas individuales cuando el endpoint oEmbed devuelve texto y autor. Enviá entre cinco y diez enlaces propios si querés una muestra más representativa. La lectura de perfiles y su historial mediante la API requiere créditos. [API de X](https://docs.x.com/x-api/getting-started/pricing) |
+| Instagram | Reconoce el enlace. Para traer el estilo, enviá capturas, texto o documentos. El oEmbed oficial está orientado a incrustar una publicación y no proporciona un historial de la cuenta. [Instagram oEmbed](https://developers.facebook.com/docs/graph-api/reference/instagram-oembed/) |
+| Facebook | Reconoce el enlace y ofrece el mismo recorrido asistido. Para acceder a publicaciones de una página mediante Graph API se necesitan permisos o funciones aprobadas. [Facebook Pages API](https://developers.facebook.com/docs/graph-api/reference/page/feed/) |
+
+Si Social Hub recupera publicaciones, muestra la cuenta encontrada y pide elegir entre **Sí, incorporar su estilo**, **Solo utilizar información del proyecto** o **No utilizar esta referencia**. Confirmá el estilo solo si las publicaciones son tuyas o tenés autorización. Para aportar material manualmente, tocá **Usar próximos aportes como estilo** y enviá capturas, publicaciones copiadas o archivos exportados en formatos admitidos. Gemini analiza el estilo y propone ejemplos originales identificados como sintéticos. Los hechos históricos se mantienen en su contexto.
+
+Para validar PM-03.1, creá un proyecto ficticio combinando una URL pública, una instrucción y una captura con texto ficticio. Revisá el perfil propuesto, aprobalo y pedí un borrador. Luego eliminá el proyecto desde **Mis proyectos** y volvé a crearlo con el mismo nombre. Comprobá que los botones anteriores hayan vencido y que el proyecto nuevo empiece sin la biblioteca anterior.

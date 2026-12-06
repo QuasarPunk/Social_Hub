@@ -263,7 +263,14 @@ if (require.main === module) {
       const { createConsent, automaticDrafts } = require('./conversation.cjs');
       options.consent = createConsent('/data/alt-drafts/consent');
       const { createProjectStore, createProfileManager } = require('./profile-manager.cjs');
-      const store = createProjectStore('/data/alt-drafts/projects', options.projects, bridgeProfiles);
+      const profileConversations = '/data/alt-drafts/profile-conversations';
+      const referenceDirectory = '/data/alt-drafts/profile-references';
+      const store = createProjectStore('/data/alt-drafts/projects', options.projects, bridgeProfiles, id =>
+        require('./project-deletion.cjs').purgeProject(id, {
+          ...options, profiles: bridgeProfiles, sessions: '/data/sessions', conversations: profileConversations,
+          references: referenceDirectory, destinations: bridgeProfiles + '/destinations.json',
+          drafts: ['/data/drafts', '/data/alt-drafts', '/data/alt-drafts/review', '/data/alt-drafts/publisher'],
+        }));
       const bridge = require('./editorial-bridge.cjs').createEditorialBridge({ profiles: bridgeProfiles,
         provider, consent: options.consent, isArchived: store.isArchived,
         managedProfile: (id, version) => store.get(id) &&
@@ -281,9 +288,9 @@ if (require.main === module) {
         approved: options.review.approved, isArchived: store.isArchived, callTelegram: options.callTelegram, log: options.log,
       });
       options.profileManager = createProfileManager({
-        ...options, expectedBot, directory: '/data/alt-drafts/profile-conversations', store, provider,
+        ...options, expectedBot, directory: profileConversations, store, provider,
         references: require('./profile-references.cjs').createProfileReferences({
-          ...options, directory: '/data/alt-drafts/profile-references', provider, fetchMedia, transcribe,
+          ...options, directory: referenceDirectory, provider, fetchMedia, transcribe,
         }),
       });
       options.autoDraft = automaticDrafts(options);

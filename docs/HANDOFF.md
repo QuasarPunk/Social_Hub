@@ -1,5 +1,14 @@
 # Traspaso de Social Hub 0.1
 
+## PM-03.1 — Eliminación e identidad digital
+
+- PM-03 sigue abierto tras las primeras pruebas humanas. Se reemplazó el archivado por eliminación definitiva con confirmación. Los archivados de PM-02 se conservan hasta que el operador confirme eliminarlos. El relay elimina datos locales y asociaciones de destino, preserva recursos compartidos y deja intactas las publicaciones enviadas. Un marcador sin contenido impide que reaparezcan los perfiles base borrados y permite completar una eliminación interrumpida al reiniciar. Una nueva creación con el mismo ID recibe otra identidad para sus botones.
+- El problema de enlaces estaba en el reconocimiento del mensaje completo. Ahora las entidades de Telegram y los enlaces en texto permiten mezclar URLs, instrucciones y archivos. Fallos de páginas o plataformas dejan continuar el análisis. Para estilo, Gemini recibe solo las fuentes autorizadas y propone ejemplos originales.
+- La prueba de red desde la imagen del relay recuperó una página pública real y una publicación pública individual mediante X oEmbed. Instagram, Facebook y perfiles completos de X usan capturas, texto o archivos aportados. Connection Manager podrá agregar importación con conexiones autorizadas. [Compatibilidad y validación](profile-manager.md#pm-031--importar-identidad-digital)
+- Pasaron 87 pruebas de Node.js y el smoke aislado de n8n 2.48.6 para SH-01/02/03. En contenedores desechables se verificó el flujo de una URL pública real con instrucciones mediante Telegram simulado, y se usó Gemini Free con una captura y texto ficticios para verificar síntesis, aprobación y generación. Las pruebas destructivas usaron proyectos ficticios y comprobaron conservación de recursos compartidos, borrado de archivos y reutilización del ID.
+- Se desplegó en el relay de `@YourSocialHub_bot` con `scripts/start-telegram-main.ps1`. El chequeo `scripts/check-telegram-dev.cjs` confirmó polling, SH-01/02/03, transcriptor y Gemini. Las huellas de los perfiles y destinos coincidieron antes y después del cambio de montaje. La interacción real desde Telegram queda para la validación humana de PM-03.
+- El overlay privado de perfiles permite escritura al relay para eliminar Markdown y desvincular destinos. La imagen `social-hub-main-relay:pre-pm031` sirve para una reversión antes del primer borrado. Después de borrar, la imagen previa carece de soporte para los marcadores de eliminación. Conservá la versión compatible y gestioná los respaldos por separado.
+
 ## PM-03 — Inteligencia documental y referencias
 
 - El operador aprobó PM-02 en producción en `6d94641`. PM-03 quedó desplegado en el relay de `@YourSocialHub_bot` y espera validación humana. Connection Manager queda pendiente de esa aprobación.

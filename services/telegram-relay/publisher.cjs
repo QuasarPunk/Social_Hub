@@ -67,7 +67,7 @@ function createPublisher({ directory, config, approved, isArchived = () => false
     const source = approved(id, chat, user);
     if (!source || busy.has(id)) return;
     const { record, version } = source;
-    if (isArchived(record.project_id)) return send(chat, 'Este proyecto está archivado. Recuperalo para poder publicar.', stop);
+    if (isArchived(record.project_id)) return send(chat, 'Este proyecto ya no está disponible.', stop);
     const saved = readRecord(directory, id);
     if (saved?.phase === 'dispatch') {
       for (const destination of saved.destinations.filter(d => d.status === 'sending')) {
@@ -145,7 +145,7 @@ function createPublisher({ directory, config, approved, isArchived = () => false
     const chat = query.message?.chat?.id;
     const source = approved(id, chat, query.from?.id);
     if (!source) return 'Publicación no disponible para este usuario.';
-    if (isArchived(source.record.project_id)) return 'Este proyecto está archivado.';
+    if (isArchived(source.record.project_id)) return 'Este proyecto ya no está disponible.';
     if (busy.has(id)) return 'La distribución está en curso.';
     const state = readRecord(directory, id);
     if (!state || state.version !== source.version.number || state.round !== Number(round)) return 'Este menú ya venció.';

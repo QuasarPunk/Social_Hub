@@ -30,7 +30,7 @@ function automaticDrafts({ records, editorial, review, callTelegram, log }) {
       try {
         await editorial.request(id, stop);
       } catch (error) {
-        if (stop?.aborted) return;
+        if (stop?.aborted || !readRecord(records, id)) return;
         log('editorial.automatic ' + sanitizedEditorialFailure(error));
         const text = error.code === 'provider_consent_required'
           ? 'Para generar con Gemini, usá /ia activar y después /borrador.'
@@ -39,8 +39,9 @@ function automaticDrafts({ records, editorial, review, callTelegram, log }) {
         return;
       }
       const sent = await review.show(id, record.chat_id, record.user_id ?? record.chat_id, stop);
-      if (Number.isSafeInteger(sent?.message_id)) {
-        saveRecord(records, { ...readRecord(records, id), telegram_draft_message_id: sent.message_id }, false);
+      const current = readRecord(records, id);
+      if (current && Number.isSafeInteger(sent?.message_id)) {
+        saveRecord(records, { ...current, telegram_draft_message_id: sent.message_id }, false);
       }
     } finally { running.delete(id); }
   };

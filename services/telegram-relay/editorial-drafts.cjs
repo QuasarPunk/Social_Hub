@@ -436,6 +436,7 @@ function createEditorialEngine({ records, drafts, incoming, provider, bridge, is
   async function generate(record, stop) {
     const output = await planDraft(record, stop);
     stop?.throwIfAborted();
+    if (!readRecord(records, record.content_id)) throw new EditorialError('content_not_found', 404);
     try {
       atomicWrite(join(drafts, record.content_id + '.json'), JSON.stringify(output, null, 2) + '\n', true);
       return output;

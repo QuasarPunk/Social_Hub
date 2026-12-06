@@ -1,8 +1,6 @@
 $env:SOCIAL_HUB_ALT_PROFILES = Join-Path $env:LOCALAPPDATA 'SocialHub/alt-editorial-profiles'
-foreach ($profile in @('lamat.md','quasarpunk.md')) {
-  if (!(Test-Path -LiteralPath (Join-Path $env:SOCIAL_HUB_ALT_PROFILES $profile) -PathType Leaf)) {
-    throw "Falta el perfil local $profile"
-  }
+if (!(Test-Path -LiteralPath $env:SOCIAL_HUB_ALT_PROFILES -PathType Container)) {
+  throw 'Falta el directorio local de perfiles'
 }
 $keyFile = Join-Path $env:LOCALAPPDATA 'SocialHub/gemini-api-key.dpapi'
 $geminiSecret = Get-Content -LiteralPath $keyFile | ConvertTo-SecureString

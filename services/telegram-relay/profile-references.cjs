@@ -29,7 +29,7 @@ function publicAddress(address) {
     !(a === 203 && b === 0 && c === 113);
 }
 
-async function readPage(link, stop) {
+async function readPage(link, stop, json = false) {
   const url = new URL(link);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port) throw Error('reference_url');
   const { address } = await lookup(url.hostname, { family: 4 });
@@ -39,7 +39,7 @@ async function readPage(link, stop) {
     const client = url.protocol === 'https:' ? https : http;
     const req = client.get(url, { signal, autoSelectFamily: false, lookup: (_name, _opts, done) => done(null, address, 4) }, res => {
       const type = res.headers['content-type'] ?? '';
-      if (res.statusCode !== 200 || !/^text\/(html|plain)\b/i.test(type)) {
+      if (res.statusCode !== 200 || !(json ? /^application\/json\b/i : /^text\/(html|plain)\b/i).test(type)) {
         res.destroy();
         reject(Error('reference_url'));
         return;
@@ -58,6 +58,55 @@ async function readPage(link, stop) {
   });
 }
 
+function links(message) {
+  const urls = [];
+  function add(raw) {
+    try {
+      const url = new URL(raw);
+      if (['http:', 'https:'].includes(url.protocol) && !urls.includes(raw)) urls.push(raw);
+    } catch { /* Not a complete URL. */ }
+  }
+  for (const entity of message.entities ?? message.caption_entities ?? []) {
+    if (entity.type === 'text_link') add(entity.url);
+    if (entity.type === 'url') add((message.text ?? message.caption ?? '').slice(entity.offset, entity.offset + entity.length));
+  }
+  for (const match of (message.text ?? message.caption ?? '').matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+    const trimmed = match[0].replace(/[.,!?;:]+$/, '').replace(/[)\]}]+$/, '');
+    if (!urls.some(url => url.startsWith(trimmed) && match[0].startsWith(url))) add(trimmed);
+  }
+  return urls;
+}
+
+function socialPlatform(url) {
+  const host = new URL(url).hostname.toLowerCase();
+  return ['instagram.com', 'facebook.com', 'x.com', 'twitter.com', 'fb.watch', 'fb.com'].find(domain =>
+    host === domain || host.endsWith('.' + domain));
+}
+
+const visible = text => entities(text.replace(/<(script|style|noscript|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+  .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').trim());
+
+async function readSocial(link, stop, read = readPage) {
+  const platform = socialPlatform(link);
+  if (!['x.com', 'twitter.com'].includes(platform)) throw Error('reference_social');
+  const url = new URL(link);
+  const target = /^\/([a-z0-9_]{1,15})\/status\/(\d+)\/?$/i.exec(url.pathname);
+  if (!target || url.username || url.password || url.port) throw Error('reference_social');
+  const [, account, post] = target;
+  const endpoint = new URL('https://publish.x.com/oembed');
+  endpoint.searchParams.set('url', 'https://x.com/' + account + '/status/' + post);
+  endpoint.searchParams.set('omit_script', 'true');
+  const { bytes } = await read(endpoint.href, stop, true);
+  const embed = JSON.parse(decode(bytes));
+  const paragraph = /<blockquote\b[^>]*>\s*<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(embed.html ?? '');
+  if (!paragraph || typeof embed.author_url !== 'string' || new URL(embed.author_url).pathname.toLowerCase() !== '/' + account.toLowerCase()) {
+    throw Error('reference_social');
+  }
+  const text = visible(paragraph[1]);
+  if (!text) throw Error('reference_social');
+  return { bytes, data: { account, name: embed.author_name, posts: [{ text, url: link }] } };
+}
+
 function source(message) {
   const photo = message.photo?.at(-1);
   const audio = message.voice ?? message.audio;
@@ -71,8 +120,13 @@ function source(message) {
     if (!type) throw Error('reference_format');
     return { name, type, file_id: file.file_id, size: file.file_size, purpose: message.caption };
   }
+  if (message.referenceUrl) {
+    const url = message.referenceUrl;
+    const platform = socialPlatform(url);
+    return { type: platform ? 'social' : 'web', name: new URL(url).hostname, url, platform, purpose: message.referencePurpose };
+  }
   if (!text) throw Error('reference_format');
-  if (/^https?:\/\/\S+$/i.test(text)) return { type: 'web', name: new URL(text).hostname, url: text };
+  if (/^https?:\/\/\S+$/i.test(text)) return source({ referenceUrl: text });
   return { type: 'text', name: 'Texto aportado', text: message.text };
 }
 
@@ -91,20 +145,22 @@ function createProfileReferences({ directory, callTelegram, fetchMedia, transcri
     save({ ...row, status: 'removed' });
     return true;
   }
-  function attach(ids, scope, project) {
+  function attach(scope, project) {
+    if (!scope) return;
     for (const row of records()) {
-      if (ids.includes(row.content_id) && row.scope === scope && !row.project) save({ ...row, project });
+      if (row.scope === scope && !row.project) save({ ...row, project });
     }
   }
   async function add(project, scope, message, stop) {
     const upload = source(message);
     if (upload.size > limit) throw Error('reference_size');
     const id = Number.isSafeInteger(message.message_id) && scope
-      ? createHash('sha256').update(scope + ':' + message.message_id).digest('hex').slice(0, 16)
+      ? createHash('sha256').update(scope + ':' + message.message_id + ':' + (upload.url ?? '')).digest('hex').slice(0, 16)
       : randomBytes(8).toString('hex');
     if (readRecord(directory, id)) return id;
     const row = { content_id: id, project, scope, type: upload.type, name: upload.name, purpose: upload.purpose,
-      date: new Date(now()).toISOString(), status: 'received', url: upload.url };
+      date: new Date(now()).toISOString(), status: 'received', url: upload.url, platform: upload.platform,
+      use: message.referenceStyle ? 'style' : undefined };
     if (upload.type === 'text' && upload.text !== undefined) {
       row.extracted = upload.text;
       row.status = 'processed';
@@ -117,7 +173,7 @@ function createProfileReferences({ directory, callTelegram, fetchMedia, transcri
     save(row);
     return id;
   }
-  async function prepare(ids, scope, project, user, stop) {
+  async function prepare(ids, scope, project, user, stop, unavailable) {
     const rows = records().filter(row => ids.includes(row.content_id) && row.status !== 'removed' &&
       (project ? row.project === project : !row.project && row.scope === scope));
     if (rows.length !== ids.length) throw Error('reference_missing');
@@ -129,9 +185,15 @@ function createProfileReferences({ directory, callTelegram, fetchMedia, transcri
         try {
           const path = join(directory, row.content_id + '.bin');
           let extracted;
-          if (row.type === 'web') {
+          let original;
+          if (row.type === 'social') {
+            const result = await readSocial(row.url, stop, readWeb);
+            original = result.bytes;
+            row.social = result.data;
+            extracted = JSON.stringify(result.data);
+          } else if (row.type === 'web') {
             const { bytes, html } = await readWeb(row.url, stop);
-            atomicWrite(path, bytes);
+            original = bytes;
             const text = decode(bytes);
             extracted = html ? entities(text.replace(/<(script|style|noscript|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
               .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')) : text;
@@ -151,12 +213,19 @@ function createProfileReferences({ directory, callTelegram, fetchMedia, transcri
             extracted = plan?.text;
           } else extracted = decode(readFileSync(path));
           if (typeof extracted !== 'string' || !extracted.trim()) throw Error('reference_empty');
-          if (readRecord(directory, row.content_id)?.status === 'removed') throw Error('reference_missing');
+          const latest = readRecord(directory, row.content_id);
+          if (!latest || latest.status === 'removed') throw Error('reference_missing');
+          if (original) atomicWrite(path, original);
           row.extracted = extracted;
           row.status = 'processed';
           save(row);
         } catch (error) {
-          if (readRecord(directory, row.content_id)?.status !== 'removed') save({ ...row, status: 'error' });
+          const latest = readRecord(directory, row.content_id);
+          if (latest && latest.status !== 'removed') save({ ...row, status: 'error' });
+          if (unavailable && ['web', 'social'].includes(row.type) && !stop?.aborted) {
+            unavailable(row.type);
+            continue;
+          }
           if (error.code) throw error;
           const messages = {
             reference_empty: 'No encontré contenido legible en una referencia.',
@@ -169,11 +238,12 @@ function createProfileReferences({ directory, callTelegram, fetchMedia, transcri
           throw failure;
         }
       }
-      prepared.push({ name: row.name, type: row.type, purpose: row.purpose, content: row.extracted });
+      prepared.push({ id, name: row.name, type: row.type, purpose: row.purpose, content: row.extracted,
+        use: row.use, social: row.social, url: row.url });
     }
     return prepared;
   }
   return { add, list, remove, attach, prepare };
 }
 
-module.exports = { createProfileReferences, readPage };
+module.exports = { createProfileReferences, readPage, readSocial, links };

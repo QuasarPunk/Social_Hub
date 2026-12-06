@@ -134,7 +134,8 @@ async function deliverRecordReply(record, { records, callTelegram, autoDraft }, 
     };
   const sent = await callTelegram('sendMessage', { chat_id: record.chat_id, ...payload }, 5000, signal);
   if (!Number.isSafeInteger(sent?.message_id) || sent.message_id < 0) throw new Error('invalid_message_id');
-  saveRecord(records, { ...readRecord(records, contentId), telegram_reply_message_id: sent.message_id }, false);
+  const current = readRecord(records, contentId);
+  if (current) saveRecord(records, { ...current, telegram_reply_message_id: sent.message_id }, false);
 }
 
 module.exports = { createIntake, deliverIntakeReply, deliverRecordReply, downloadPhoto };

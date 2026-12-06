@@ -41,9 +41,7 @@ async function main() {
   if (!(await probe('http://transcriber:8090/health')).ok) throw Error('transcriber_not_ready');
   if (process.env.EDITORIAL_PROVIDER === 'gemini') {
     const profiles = process.env.EDITORIAL_MARKDOWN_DIR;
-    if (!profiles || !['lamat', 'quasarpunk'].every(id => {
-      try { return readFileSync(profiles + '/' + id + '.md', 'utf8').trim(); } catch { return false; }
-    })) throw Error('editorial_markdown_missing');
+    if (!profiles || !require('node:fs').statSync(profiles).isDirectory()) throw Error('editorial_markdown_missing');
     await geminiProvider({ key: secret('gemini_api_key'), model: process.env.EDITORIAL_MODEL }).check();
   } else throw Error('editorial_bridge_disabled');
   console.log('n8n, SH-01/02/03, transcriptor y proveedor editorial verificados');

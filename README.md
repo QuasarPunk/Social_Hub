@@ -4,9 +4,9 @@
 
 Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
 
-> **Estado:** Social Hub 0.1 · Social Publisher, PM-01 y PM-02 aprobados en producción · PM-03 pendiente de validación humana
+> **Estado:** Social Hub 0.1 · Social Publisher, PM-01 y PM-02 aprobados en producción · PM-03.1 pendiente de validación humana
 
-En Telegram, `/menu` abre **Mis proyectos**. Podés crear proyectos desde una descripción o con documentos, editar su memoria editorial y administrar sus referencias. Toda propuesta se puede revisar antes de guardarla. Las consignas editoriales directas siguen disponibles. [Profile Manager](docs/profile-manager.md)
+En Telegram, `/menu` abre **Mis proyectos**. Podés crear proyectos desde una descripción o con documentos, agregar enlaces con instrucciones, incorporar el estilo de publicaciones propias y editar la memoria editorial. **Eliminar proyecto** borra los datos locales del proyecto tras confirmación. [Profile Manager](docs/profile-manager.md)
 
 ## ¿Qué es Social Hub?
 
@@ -178,7 +178,7 @@ Objetivo: identificar un proyecto registrado y cargar su configuración editoria
 1. Definir un esquema versionado de perfil: identificador estable, nombre, alias, idioma, tono, audiencia, temas, restricciones y canales habilitados.
 2. Crear perfiles de ejemplo para QuasarPunk y Ecoaldea Lamat con el mismo esquema.
 3. Implementar un catálogo dinámico de perfiles y validar su configuración antes de usarla.
-4. Exponer los perfiles al contenedor mediante un montaje de solo lectura, con acceso restringido a las rutas necesarias.
+4. Montar el directorio privado de perfiles en el relay. El relay necesita escritura para borrar el Markdown local y desvincular destinos tras una confirmación.
 5. Resolver el proyecto por identificador o alias explícito; ante ambigüedad o ausencia, solicitar una selección vinculada al identificador del contenido.
 6. Guardar el identificador del proyecto y la versión del perfil en el registro; preparar el contexto editorial para la IA.
 7. Añadir un tercer perfil de prueba sin editar el workflow y comprobar que puede utilizarse.

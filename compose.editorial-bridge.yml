@@ -7,7 +7,6 @@ services:
       - type: bind
         source: "${SOCIAL_HUB_ALT_PROFILES:?Definir el directorio privado de perfiles Markdown}"
         target: /editorial-markdown
-        read_only: true
         bind:
           create_host_path: false
       - editorial_alt_drafts:/data/alt-drafts
