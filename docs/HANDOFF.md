@@ -2,10 +2,11 @@
 
 ## CM-01 — Conexiones de Telegram
 
+- **Aprobación humana.** El operador aprobó CM-01 en producción en `93549cb` y confirmó el funcionamiento de Connection Manager y Social Publisher. El 6 de diciembre de 2026, Social Hub realizó su primera publicación ante una audiencia real en el canal de Telegram de Ecoaldea Lamat. Este fue su primer uso editorial efectivo fuera de los entornos de prueba.
 - **Redes y destinos** administra grupos y canales desde el chat privado. El selector nativo y el enlace de grupo usan el polling del relay existente. Al confirmar se vuelve a verificar el rol del operador y los permisos de publicación. Las notificaciones de membresía actualizan pérdidas de permiso sin crear asociaciones. Consultar, renombrar y desconectar usan el contrato privado de destinos. Desarrollo tiene su propio archivo de destinos en el volumen editorial.
 - Social Publisher comprueba permisos antes de enviar y permite volver a la publicación aprobada después de conectar un destino. Se conservan las fotos de la captura, la confirmación explícita, la deduplicación y los recibos. Desconectar retira solo la asociación del proyecto. Cada operación de conexión funciona sin inferencia de IA.
 - Pasaron 91 pruebas de Node.js. Se verificaron selección de grupo y canal, autorización, duplicados, permisos, cambio de nombre, asociaciones compartidas, reinicio, el flujo de publicación aprobada con fotos y el enrutamiento de conexiones por un solo polling. Todo envío en la suite usó Telegram simulado.
-- Pasó el smoke aislado de n8n 2.48.6 con SH-01/02/03. El despliegue con `scripts/start-telegram-main.ps1` confirmó el polling oficial, preservó la huella de `destinations.json` y comprobó por API los permisos del chat que comparten las dos asociaciones anteriores. La imagen anterior se conserva como `social-hub-main-relay:pre-cm01`. CM-01 queda pendiente de validación humana en el cliente real y CM-02 debe esperar su aprobación. [Operación y validación](connection-manager.md)
+- Pasó el smoke aislado de n8n 2.48.6 con SH-01/02/03. El despliegue con `scripts/start-telegram-main.ps1` confirmó el polling oficial, preservó la huella de `destinations.json` y comprobó por API los permisos del chat que comparten las dos asociaciones anteriores. La imagen anterior se conserva como `social-hub-main-relay:pre-cm01`. CM-02 es la próxima misión y queda pendiente de nuevas instrucciones. [Operación y validación](connection-manager.md)
 
 ## Cierre oficial de Profile Manager
 

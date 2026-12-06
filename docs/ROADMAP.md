@@ -59,14 +59,16 @@ La IA propone y el usuario conserva el control de la publicación. Puede descarg
 Orden de desarrollo de 0.1
 
 1. Profile Manager, completado.
-2. CM-01, Connection Manager para Telegram, pendiente de validación humana.
-3. CM-02, conexiones autorizadas con Facebook e Instagram.
+2. CM-01, Connection Manager para Telegram, completado y aprobado en producción en `93549cb`. Pasaron 91 pruebas automatizadas.
+3. CM-02, conexiones autorizadas con Facebook e Instagram, próxima misión pendiente de instrucciones.
 4. SP-02, distribución multicanal.
 5. PM-04, importación de identidad editorial y publicaciones anteriores desde cuentas conectadas.
 6. Conectores adicionales según viabilidad.
 7. Validación integral de Social Hub 0.1.
 
 La importación desde cuentas conectadas depende de los permisos y de las modalidades gratuitas de cada plataforma. La investigación web autónoma queda como posible mejora de 0.2.
+
+El 6 de diciembre de 2026 el operador confirmó la primera publicación de Social Hub ante una audiencia real, en el canal de Telegram de Ecoaldea Lamat. Fue el primer uso editorial efectivo fuera de los entornos de prueba. [Validación de Social Publisher](social-publisher.md#validación)
 
 Social Publisher admite como dirección de producto dos modalidades. La **automática** distribuye con APIs oficiales y autorizadas. La **asistida** prepara el texto y los archivos para que el usuario publique manualmente. El orden inicial es Telegram, Facebook, Instagram, WhatsApp y Comunidad de YouTube. La viabilidad, los permisos y las condiciones se verifican al desarrollar cada conector. [Social Publisher](social-publisher.md)
 

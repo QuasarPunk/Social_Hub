@@ -48,5 +48,6 @@ Esta versión distribuye a grupos o canales de Telegram por API oficial. La sele
 
 ## Validación
 
-- **Automatizada.** La suite de Node.js y el smoke aislado de n8n 2.48.6 verificaron el circuito con Telegram simulado. Se cubrieron texto, fotos, selección múltiple, cancelación, persistencia, envíos parciales, reintentos y prevención de duplicados.
-- **Humana en producción.** El operador confirmó la distribución exitosa de publicaciones en un grupo privado de prueba y aprobó el flujo editorial y de publicación. Destacó la calidad editorial, la baja latencia percibida y la experiencia conversacional. Su confirmación no desglosó formatos ni incluyó mediciones de latencia.
+- **Automatizada.** Pasaron 91 pruebas de Node.js para CM-01 y el smoke aislado de n8n 2.48.6. El circuito usó Telegram simulado para texto, fotos, selección múltiple, cancelación, persistencia, envíos parciales, reintentos y prevención de duplicados.
+- **Humana en laboratorio.** El operador confirmó la distribución exitosa en un grupo privado de pruebas y aprobó el flujo editorial y de publicación.
+- **Humana ante una audiencia real.** El 6 de diciembre de 2026, Social Hub publicó por primera vez en el canal de Telegram de Ecoaldea Lamat. El operador confirmó el funcionamiento de Connection Manager y Social Publisher con CM-01 desplegado en `93549cb`. Fue el primer uso editorial efectivo fuera de los entornos de prueba. CM-02 es la próxima misión y queda pendiente de instrucciones.

@@ -4,7 +4,9 @@
 
 Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
 
-> **Estado:** Social Hub 0.1 · Profile Manager aprobado en `308bd02` · CM-01 pendiente de validación humana
+> **Estado:** Social Hub 0.1 · Profile Manager y CM-01 aprobados · CM-02 es la próxima misión
+
+El **6 de diciembre de 2026**, Social Hub publicó por primera vez ante una audiencia real en el canal de Telegram de Ecoaldea Lamat. El operador confirmó el funcionamiento de Connection Manager y Social Publisher en producción. Las 91 pruebas automatizadas de CM-01 se habían superado con Telegram simulado. [Hito y validación](docs/social-publisher.md#validación)
 
 En Telegram, `/menu` abre **Mis proyectos**. Podés gestionar los proyectos vigentes y descargar su memoria editorial en Markdown. La eliminación es definitiva y requiere confirmación. En cada borrador, **Editar manualmente** guarda tu texto exacto como una versión nueva sin usar IA. [Profile Manager](docs/profile-manager.md) · [Review Hub](docs/review-hub.md)
 
@@ -317,4 +319,4 @@ La validación real con prompt 2.1 reprodujo la instrucción del usuario como te
 
 ---
 
-**Estado actual:** el operador confirmó la calidad editorial, la experiencia conversacional y la distribución real en un grupo privado de Telegram. Profile Manager conversacional sigue como próxima etapa. [Validación de Social Publisher](docs/social-publisher.md#validación)
+**Validación inicial:** el operador confirmó la calidad editorial, la experiencia conversacional y la distribución en un grupo privado de pruebas. El primer envío editorial a una audiencia real ocurrió después, con CM-01. [Validación de Social Publisher](docs/social-publisher.md#validación)

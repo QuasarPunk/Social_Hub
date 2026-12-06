@@ -1,5 +1,7 @@
 # Connection Manager · CM-01
 
+CM-01 quedó aprobado por el operador en producción en `93549cb`. El 6 de diciembre de 2026, el operador confirmó el funcionamiento de Connection Manager y Social Publisher con la primera publicación de Social Hub ante una audiencia real, en el canal de Telegram de Ecoaldea Lamat. La verificación automatizada previa superó 91 pruebas con Telegram simulado. CM-02 es la próxima misión y queda pendiente de instrucciones.
+
 En el chat privado con el bot, abrí **Mis proyectos → Proyecto → Redes y destinos**. Telegram es la plataforma disponible. **Conectar grupo o canal** abre dos selectores nativos. Elegí un chat que administres, revisá el nombre que devuelve Telegram y tocá **Confirmar conexión**.
 
 Si el destino no aparece, usá **Agregar a grupo** o **Agregar a canal** y volvé a seleccionarlo. En grupos, el bot necesita enviar texto y fotos. En canales, necesita ser administrador con permiso para publicar mensajes. Social Hub consulta getChat y getChatMember para comprobar el tipo, la membresía del bot y el rol del usuario. Telegram solo garantiza la consulta del rol de otros usuarios si el bot es administrador. Si tu grupo limita la verificación, revisá el rol del bot. La administración requiere el chat privado y un cliente que admita el selector nativo. [Bot API de Telegram](https://core.telegram.org/bots/api#keyboardbuttonrequestchat) · [Enlaces para agregar bots](https://core.telegram.org/api/links#groupchannel-bot-links)
