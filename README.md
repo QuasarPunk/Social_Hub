@@ -4,7 +4,7 @@
 
 Creá tus proyectos, enviá tus ideas, aprobá tus publicaciones y distribuí tu contenido. Todo desde una conversación.
 
-> **Estado:** Social Hub 0.1 · PM-03.1 validado en producción · PM-03.2 pendiente de aprobación humana
+> **Estado:** Social Hub 0.1 · Profile Manager aprobado en `308bd02` · CM-01 en desarrollo
 
 En Telegram, `/menu` abre **Mis proyectos**. Podés gestionar los proyectos vigentes y descargar su memoria editorial en Markdown. La eliminación es definitiva y requiere confirmación. En cada borrador, **Editar manualmente** guarda tu texto exacto como una versión nueva sin usar IA. [Profile Manager](docs/profile-manager.md) · [Review Hub](docs/review-hub.md)
 

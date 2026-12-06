@@ -1,5 +1,11 @@
 # Traspaso de Social Hub 0.1
 
+## Cierre oficial de Profile Manager
+
+- El operador aprobó PM-01, PM-02, PM-03, PM-03.1 y PM-03.2 hasta `308bd02`. El alcance incluye creación, administración, versiones, biblioteca de referencias, eliminación definitiva, referencias web, importación asistida de estilo, exportación Markdown y edición manual de publicaciones.
+- Instagram y Facebook requieren materiales aportados para importar estilo en 0.1. La recuperación directa de publicaciones depende del acceso y los permisos de cada plataforma. Se omite PM-03.3 Social Discovery. La investigación web autónoma queda como posible mejora de 0.2. PM-04 priorizará cuentas conectadas.
+- Siguiente misión, CM-01 para Telegram. Luego se prevén CM-02 para Facebook e Instagram, SP-02, PM-04, conectores adicionales y validación integral de 0.1.
+
 ## PM-03.2 — Proyectos vigentes y revisión humana
 
 - El operador validó PM-03.1 en `fbedfb8`. PM-03.2 retiró el menú y modelo de archivado. La migración de arranque reutiliza la purga de PM-03.1 solo para registros administrados heredados con `profile.active === false`. Se comprobó la purga con datos ficticios. El inventario de producción encontró cero archivados y la huella de proyectos vigentes y del overlay coincidió antes y después de recrear el relay oficial.

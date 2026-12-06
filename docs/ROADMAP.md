@@ -50,16 +50,23 @@ Esta organización orienta el desarrollo incremental. Los perfiles de referencia
 | Social Publisher con Telegram | Completado y aprobado en producción |
 | PM-01 · Creación conversacional de proyectos | Completado y aprobado en producción |
 | PM-02 · Administración inteligente de proyectos | Completado y aprobado en producción en `6d94641` |
-| PM-03 · Inteligencia documental y fuentes de referencia | Pendiente de validación humana |
+| PM-03 · Inteligencia documental y fuentes de referencia | Completado |
 | PM-03.1 · Eliminación definitiva, enlaces conversacionales e identidad digital | Validado por el operador en producción en `fbedfb8` |
-| PM-03.2 · Proyectos vigentes, exportación Markdown y edición manual del borrador | Pendiente de aprobación humana antes de cerrar Profile Manager |
+| PM-03.2 · Proyectos vigentes, exportación Markdown y edición manual del borrador | Completado y aprobado en `308bd02` |
 
 La IA propone y el usuario conserva el control de la publicación. Puede descargar la memoria editorial y reemplazar un borrador por su propio texto sin consumir IA. La distribución sigue requiriendo aprobación y confirmación.
 
-Connection Manager podrá incorporar importación de publicaciones a través de conexiones autorizadas, según permisos y modalidades gratuitas verificadas en cada plataforma.
-| Connection Manager desde Telegram | Pendiente |
-| Incorporación progresiva de conectores sociales | Pendiente |
-| Validación integral de Social Hub 0.1 | Pendiente |
+Orden de desarrollo de 0.1
+
+1. Profile Manager, completado.
+2. CM-01, Connection Manager para Telegram.
+3. CM-02, conexiones autorizadas con Facebook e Instagram.
+4. SP-02, distribución multicanal.
+5. PM-04, importación de identidad editorial y publicaciones anteriores desde cuentas conectadas.
+6. Conectores adicionales según viabilidad.
+7. Validación integral de Social Hub 0.1.
+
+La importación desde cuentas conectadas depende de los permisos y de las modalidades gratuitas de cada plataforma. La investigación web autónoma queda como posible mejora de 0.2.
 
 Social Publisher admite como dirección de producto dos modalidades. La **automática** distribuye con APIs oficiales y autorizadas. La **asistida** prepara el texto y los archivos para que el usuario publique manualmente. El orden inicial es Telegram, Facebook, Instagram, WhatsApp y Comunidad de YouTube. La viabilidad, los permisos y las condiciones se verifican al desarrollar cada conector. [Social Publisher](social-publisher.md)
 
